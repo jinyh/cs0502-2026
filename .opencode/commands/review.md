@@ -1,6 +1,6 @@
 ---
-description: 基于本地进度进行主动回忆
+description: 按主题、日期或教学周做主动回忆和错因迁移
 agent: course-tutor
 ---
 
-加载 `retrieval-review` skill，根据 `student-work/progress.json` 为 `$ARGUMENTS` 选择一道复习题。一次一题，回答后再反馈；只有当前 Agent 提供经课程约束的进度工具时才更新本地进度，没有时明确说明只进行当前会话复习。当前没有到期卡片时先明确告知；只有我选择继续，才从低信心或最近学习内容中选题，否则推荐 `/learn` 或 `/practice`。
+加载 `retrieval-review` skill，为 `$ARGUMENTS` 选择一道主动回忆题。日期或教学周先查实际教学日历。等我尝试后定位第一处错因，给出来源和一道针对性变式。已启用经课程约束的进度工具时优先选择范围内的到期项；没有到期项时先问我是否改练。Pi 按当前会话的范围练习，暂停时可给我一条可复制的续学摘要。

@@ -2,7 +2,7 @@
 
 Pi 入口与 OpenCode 共用课程知识库、5 个学习 skill、10 个学习命令和同一份助教行为规则。仓库中的 `.pi/` 只负责 Pi 的资源加载和只读权限适配，不复制 `.opencode/skills/` 或 `.opencode/commands/`。
 
-> 当前状态：已用 Pi 0.85.1 完成本地资源加载、命令展开和路径护栏检查；真实模型教学回复与速度对比仍待完成。因此本页是试用入口，OpenCode 继续作为已经完整验收的课程入口。
+> 当前状态：Pi 1.5.0 已通过本地资源加载、命令展开和路径护栏检查。本页为学生试用入口，模型验收见[教师试测说明](https://github.com/jinyh/cs0502-2026/blob/main/tests/manual-pi-smoke.md)。
 
 ## 安装 Pi
 
@@ -13,7 +13,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 pi --version
 ```
 
-也可以使用 [Pi 官方安装说明](https://pi.dev/docs/latest/)。模型与凭据属于个人配置：使用 Pi 的 `/login` 和 `/model`，或按 [Custom Models](https://pi.dev/docs/latest/models) 配置 OpenAI-compatible 服务。不要把 API Key 写入课程仓库、截图或聊天消息。
+也可以使用 [Pi 官方安装说明](https://pi.dev/docs/latest/)。课程复习主测模型是阿里云百炼 `qwen3.8-max`。按 [Pi 兼容模型配置](https://docs.pi.dev/latest/models) 在个人 `models.json` 设置 `api: "openai-completions"`，按百炼账户地域配置 API 地址，再用 `/model` 选择模型。密钥请用个人凭据或环境变量。 [百炼兼容接口](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
 
 ## 下载完整课程仓库
 
@@ -49,13 +49,24 @@ Pi 首次发现项目级配置时会询问是否信任该项目。先确认当�
 
 课程助教应说明 Pi 当前不写本地进度，并只提出一道短诊断题。再输入 `/learn L01`，检查它是否按需读取课程知识库，而不是一次加载全库。
 
+## 复习与考前准备
+
+| 输入 | 练习方式 |
+|---|---|
+| `/review 图遍历` 或 `/review 第 12 教学周` | 助教从主题或实际教学日历定位内容，先给一道题。写出预测或中间状态后，助教指出第一处错因，引用概念卡的小节，再用一道变式检查迁移。 |
+| `/practice 队列` | 针对一个目标做一道新的迁移题。 |
+| `/mock 图与数据结构` | 蓝图待校准时得到四道通用练习。作答后逐题订正。 |
+| `/exam-notes 图遍历` | 先回忆关键规则，再把练过的内容整理成可复制的纸质资料草稿，由你保存并在考前打印。 |
+
+暂停时可以请助教给一条「主题、错因、下次练习」摘要，复制到新的复习会话。也可以在 Pi 中用 `/resume` 恢复原会话。正式期末考试只允许纸质材料。
+
 ## 当前只读边界
 
 Pi 课程入口当前允许读取这些公开资源：`.opencode/`、`opencode/`、`docs/`、`code/`、`figures/`、`notebooks/modelscope/` 和 `student-work/`。适配层拒绝 `reference/`、`LectureNotes/`、`.git/`、环境变量文件、课程目录外路径以及所有写入、shell 和联网工具。
 
-因此当前 Pi 可以使用 `/start`、`/learn`、`/demo`、`/lab`、`/practice`、`/mock` 和只读项目评审；以下功能会安全降级：
+Pi 支持课堂学习、实验引导、复习、模拟与只读项目评审。工具边界如下：
 
-- 不创建或更新 `student-work/progress.json`，复习只依据当前会话或已有记录。
+- 复习依据当前会话或学生提供的续学摘要。匿名档案的到期调度和写入由 OpenCode 入口提供。
 - 不写 `exam-notes.md` 或前沿草稿，只给可复制文本。
 - 不联网检索前沿信息，只使用本地静态页并说明日期边界。
 - 不在本机运行课程 Python；example、Lab 和可视化仍在 PAI-DSW 中运行。
