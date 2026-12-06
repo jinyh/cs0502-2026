@@ -27,6 +27,7 @@
   p { margin: 0; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
   .panel { background: white; border: 1px solid var(--line); border-radius: 11px; padding: 16px; min-width: 0; }
+  .trace { margin-bottom: 14px; }
   .intro { margin-top: 5px; color: var(--muted); }
   .active-case { margin-top: 12px; border-inline-start: 4px solid var(--blue); background: var(--tint); padding: 9px 12px; }
   .active-case p + p { margin-top: 4px; }
@@ -36,6 +37,28 @@
   button:disabled { opacity: .55; cursor: default; }
   :focus-visible { outline: 3px solid #a9571f; outline-offset: 3px; }
   .subtle { color: var(--muted); font-size: 15px; }
+  .trees { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; margin-top: 12px; }
+  .tree { margin: 0; min-width: 0; padding: 10px 5px 12px; background: var(--paper); border-radius: 8px; text-align: center; font-size: 15px; }
+  .tree figcaption { font-weight: 700; margin-bottom: 7px; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree .fork { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 12px; position: relative; }
+  .fork::before, .fork > li::after, .fork > li::before { content: ""; position: absolute; background: var(--line); }
+  .fork::before { left: calc(50% - 1px); top: 0; height: 12px; width: 2px; }
+  .fork > li { position: relative; min-width: 0; padding-top: 10px; }
+  .fork > li::before { height: 2px; width: 50%; top: 0; }
+  .fork > li:first-child::before { left: 50%; }
+  .fork > li:last-child::before { right: 50%; }
+  .fork > li::after { top: 0; left: calc(50% - 1px); height: 10px; width: 2px; }
+  .edge { display: block; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .node { display: inline-block; border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; background: white; font-weight: 650; }
+  .tree .leaf { min-height: 44px; padding: 3px 5px; font-size: inherit; max-width: 100%; }
+  .tree .leaf[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue); }
+  .tree .leaf:disabled { opacity: 1; }
+  .tree .leaf:disabled[aria-pressed="true"] { border-style: dashed; box-shadow: none; }
+  .tree .on-path > .node { background: var(--blue); border-color: var(--blue); color: white; }
+  .tree .on-path > .fork::before, .tree .fork > .on-path::before, .tree .fork > .on-path::after { background: var(--blue); }
+  .tree .on-path > .edge { color: var(--blue); font-weight: 700; }
+  .feedback { min-height: 1.5em; margin-top: 7px; }
   .samples { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
   .samples th, .samples td { text-align: center; padding: 7px 3px; border-bottom: 1px solid var(--line); }
   .samples th:first-child { width: 30%; text-align: left; padding-left: 6px; }
@@ -55,6 +78,13 @@
   .value { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .takeaway { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
   .takeaway p + p { margin-top: 6px; }
+  .reflection { margin-top: 12px; }
+  .reflection fieldset { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; }
+  .reflection legend { font-weight: 650; padding: 0 3px; }
+  .reflection label { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: baseline; padding: 5px 0; }
+  .reflection input { margin: 0; accent-color: var(--blue); }
+  details { margin-top: 8px; }
+  summary { color: var(--blue); cursor: pointer; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (max-width: 790px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
@@ -65,6 +95,9 @@
     .samples { font-size: 15px; }
     .features { font-size: 13px; }
   }
+  @media (max-width: 620px) {
+    .trees { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
@@ -73,21 +106,26 @@
     <p>CS0502 计算机科学导论 · 数据挖掘二 · Slide15 P19–20</p>
     <h1>两棵树的留出评估</h1>
   </header>
+  <section class="panel trace" aria-labelledby="trace-title">
+    <h2 id="trace-title">沿两棵树预测</h2>
+    <p class="intro">先预测，在每棵树上各点一个叶节点。核对时会显示实际标签和该样本走过的路径。</p>
+    <div class="active-case" id="case" aria-live="polite" tabindex="-1"></div>
+    <div class="trees" id="trees"></div>
+    <p class="feedback" id="feedback" aria-live="polite"></p>
+    <div class="controls">
+      <button type="button" class="primary" id="next" disabled>核对样本 2</button>
+      <button type="button" id="reset" disabled>重来</button>
+      <span class="subtle" id="progress">已核对 0 / 5</span>
+    </div>
+    <noscript><p>启用 JavaScript 后即可沿树预测和核对。</p></noscript>
+  </section>
   <div class="layout">
     <section class="panel" aria-labelledby="samples-title">
-      <h2 id="samples-title">逐条核对 5 个留出样本</h2>
-      <p class="intro">两棵树都先用年龄 50 岁划分。一层树取该分支在训练集中的多数类。两层树再看薪资，年龄 ≤ 50 岁用 60,000 作阈值，其余用 50,000。薪资超过阈值时预测捐赠。</p>
-      <div class="active-case" id="case" aria-live="polite"></div>
-      <div class="controls">
-        <button type="button" class="primary" id="next" disabled>核对样本 2</button>
-        <button type="button" id="reset" disabled>重来</button>
-        <span class="subtle" id="progress">已核对 0 / 5</span>
-      </div>
+      <h2 id="samples-title">5 个留出样本的核对记录</h2>
       <table class="samples" aria-label="虚构捐赠样本的实际标签与两棵树的预测">
         <thead><tr><th scope="col">样本</th><th scope="col">实际</th><th scope="col">一层树</th><th scope="col">两层树</th></tr></thead>
         <tbody id="samples"></tbody>
       </table>
-      <noscript><p>启用 JavaScript 后即可逐条核对预测。</p></noscript>
     </section>
     <section class="panel" aria-labelledby="errors-title">
       <h2 id="errors-title" tabindex="-1">比较分类错误率</h2>
@@ -102,10 +140,23 @@
           <div id="holdout-results"></div>
         </div>
         <div class="takeaway" id="takeaway" hidden>
+          <p id="conclusion-feedback"></p>
           <p><strong>两棵树的误差排序反转了。</strong>训练集上两层树错得少，这批留出样本上一层树错得少。</p>
-          <p>如果想判断哪棵树在未来的数据上更好，还要怎样收集和使用新的样本？</p>
+          <details>
+            <summary>如果用这 5 条选树，还要怎样验证？</summary>
+            <p>再收集一批接近未来使用场景的样本。留出这批样本，等树选定后才用它们做最终评估。</p>
+          </details>
         </div>
       </div>
+      <form class="reflection" id="reflection" hidden>
+        <fieldset>
+          <legend>先数两棵树各错了几次，再判断</legend>
+          <label><input type="radio" name="conclusion" value="train" required>训练误差为零，两层树以后也更准。</label>
+          <label><input type="radio" name="conclusion" value="holdout">一层树在这 5 条留出样本上错得更少。</label>
+          <label><input type="radio" name="conclusion" value="future">留出误差较小，一层树以后也一定更准。</label>
+        </fieldset>
+        <button type="submit" class="primary">核对判断并揭示留出误差</button>
+      </form>
     </section>
   </div>
 </main>
@@ -119,26 +170,32 @@ const samples = [
   { id: 5, age: 55, pay: 59000, donated: true },
 ];
 // 每个分支的两个训练叶节点分别预测不捐赠和捐赠，记录标签计数即可计算训练误差。
+const ageThreshold = 50;
 const branches = [
-  { ageTest: "年龄 ≤ 50", threshold: 60000, leaves: [[4, 0], [0, 1]] },
-  { ageTest: "年龄 > 50", threshold: 50000, leaves: [[1, 0], [0, 5]] },
+  { threshold: 60000, leaves: [[4, 0], [0, 1]] },
+  { threshold: 50000, leaves: [[1, 0], [0, 5]] },
 ];
-const revealOrder = [2, 3, 4, 1, 5];
+const orderedSamples = [2, 3, 4, 1, 5].map(id => samples.find(sample => sample.id === id));
 const numberFormat = new Intl.NumberFormat("en-US");
 const models = ["一层树", "两层树"];
+const trees = document.querySelector("#trees");
 const next = document.querySelector("#next");
 const reset = document.querySelector("#reset");
 const caseDetail = document.querySelector("#case");
+const feedback = document.querySelector("#feedback");
 const rows = document.querySelector("#samples");
 const progress = document.querySelector("#progress");
 const errorsTitle = document.querySelector("#errors-title");
 const trainingResults = document.querySelector("#training-results");
 const holdoutResults = document.querySelector("#holdout-results");
 const takeaway = document.querySelector("#takeaway");
-let step = 0;
+const reflection = document.querySelector("#reflection");
+const conclusionFeedback = document.querySelector("#conclusion-feedback");
+let sampleIndex = 0;
+let revealed = false;
+let picks = ["", ""];
 
 const label = donated => donated ? "捐赠" : "不捐赠";
-const branchFor = age => branches[age <= 50 ? 0 : 1];
 
 function majority([negative, positive]) {
   return positive > negative;
@@ -148,11 +205,32 @@ function branchCounts({ leaves }) {
   return [leaves[0][0] + leaves[1][0], leaves[0][1] + leaves[1][1]];
 }
 
-function predict({ age, pay }, depth) {
-  const branch = branchFor(age);
-  if (depth === 1) return majority(branchCounts(branch));
-  return majority(branch.leaves[pay <= branch.threshold ? 0 : 1]);
+function walk({ age, pay }, depth) {
+  const side = age <= ageThreshold ? 0 : 1;
+  const branch = branches[side];
+  if (depth === 1) return { path: String(side), donated: majority(branchCounts(branch)) };
+  const salarySide = pay <= branch.threshold ? 0 : 1;
+  return { path: `${side}${salarySide}`, donated: majority(branch.leaves[salarySide]) };
 }
+
+function buildTree(depth) {
+  return {
+    question: `年龄 ≤ ${ageThreshold} 岁？`,
+    children: branches.map((branch, side) => {
+      const ageRule = `年龄 ${side === 0 ? "≤" : ">"} ${ageThreshold} 岁`;
+      if (depth === 1) return { rule: ageRule, donated: majority(branchCounts(branch)) };
+      const threshold = numberFormat.format(branch.threshold);
+      return {
+        question: `薪资 ≤ ${threshold}？`,
+        children: branch.leaves.map((counts, index) => ({
+          rule: `${ageRule}，薪资 ${index === 0 ? "≤" : ">"} ${threshold}`,
+          donated: majority(counts),
+        })),
+      };
+    }),
+  };
+}
+const diagrams = [1, 2].map(buildTree);
 
 function trainingErrors(depth) {
   return branches.reduce((errors, branch) => {
@@ -164,9 +242,6 @@ function trainingErrors(depth) {
 function renderErrorRates(target, counts, total) {
   target.innerHTML = models.map((model, index) => {
     const count = counts[index];
-    if (count === undefined) {
-      return `<div class="metric-row"><span>${model}</span><span></span><span class="value">待揭示</span></div>`;
-    }
     const percent = 100 * count / total;
     const best = count < counts[1 - index] ? " best" : "";
     return `<div class="metric-row${best}"><span>${model}</span>
@@ -177,63 +252,119 @@ function renderErrorRates(target, counts, total) {
 
 function predictionCell(sample, depth, checked) {
   if (!checked) return '<td aria-label="尚未核对">—</td>';
-  const prediction = predict(sample, depth);
+  const prediction = walk(sample, depth).donated;
   const correct = prediction === sample.donated;
   return `<td class="${correct ? "correct" : "wrong"}">${label(prediction)}
     <span aria-hidden="true">${correct ? "✓" : "×"}</span><span class="sr-only">${correct ? "，正确" : "，错误"}</span></td>`;
 }
 
-function caseText(recent, allChecked, showedSummary) {
-  if (showedSummary) return "<p>对照两个数据集，哪棵树的错误率较低？</p>";
-  if (!recent) {
-    const [young, old] = branches.map(branch => label(majority(branchCounts(branch))));
-    return `<p><strong>先预测样本 2。</strong>一层树在年龄 ≤ 50 岁时预测${young}，其余预测${old}。51 岁、薪资 48,000 的样本在两棵树中分别会怎样？</p>`;
-  }
-
-  const { ageTest, threshold } = branchFor(recent.age);
-  const payTest = recent.pay <= threshold ? "≤" : ">";
-  const followup = allChecked ? "<p>请先数出两棵树各错几次，再揭示留出误差。</p>" : "";
-  return `<p><strong>样本 ${recent.id} · ${ageTest}</strong></p>
-    <p>一层树在年龄分支预测${label(predict(recent, 1))}。两层树沿薪资 ${payTest} ${numberFormat.format(threshold)} 的分支预测${label(predict(recent, 2))}。</p>${followup}`;
+function renderNode(node, model, path, key = "") {
+  const active = revealed && path.startsWith(key) ? ' class="on-path"' : "";
+  const edge = key ? `<span class="edge">${key.endsWith("0") ? "是" : "否"}</span>` : "";
+  const content = node.children
+    ? `<span class="node">${node.question}</span><ul class="fork">${node.children
+        .map((child, index) => renderNode(child, model, path, key + index)).join("")}</ul>`
+    : `<button class="node leaf" type="button" data-model="${model}" data-key="${key}"
+        aria-label="${node.rule}，预测${label(node.donated)}${active ? "，实际到达的叶节点" : ""}"
+        aria-pressed="${picks[model] === key}" ${revealed ? "disabled" : ""}>${label(node.donated)}</button>`;
+  return `<li${active}>${edge}${content}</li>`;
 }
 
 function render() {
-  const allChecked = step >= revealOrder.length;
-  const showedSummary = step > revealOrder.length;
-  const checkedIds = revealOrder.slice(0, step);
-  const recent = samples.find(sample => sample.id === checkedIds.at(-1));
-  const activeId = recent?.id ?? revealOrder[0];
-  rows.innerHTML = samples.map(sample => `
-    <tr${sample.id === activeId && !showedSummary ? ' class="active"' : ""}>
-      <th scope="row">样本 ${sample.id}<span class="features">${sample.age} 岁 · ${numberFormat.format(sample.pay)}</span></th>
-      <td>${label(sample.donated)}</td>
-      ${predictionCell(sample, 1, checkedIds.includes(sample.id))}
-      ${predictionCell(sample, 2, checkedIds.includes(sample.id))}
-    </tr>`).join("");
-  caseDetail.innerHTML = caseText(recent, allChecked, showedSummary);
-  next.textContent = allChecked ? "揭示留出误差" : `核对样本 ${revealOrder[step]}`;
-  next.disabled = showedSummary;
-  reset.disabled = step === 0;
-  progress.textContent = `已核对 ${checkedIds.length} / ${samples.length}`;
-  const counts = showedSummary
-    ? [1, 2].map(depth => samples.filter(sample => predict(sample, depth) !== sample.donated).length)
-    : [];
-  renderErrorRates(holdoutResults, counts, samples.length);
-  takeaway.hidden = !showedSummary;
+  const sample = orderedSamples[sampleIndex];
+  const checkedCount = sampleIndex + Number(revealed);
+  const allChecked = checkedCount === samples.length;
+  const routes = [1, 2].map(depth => walk(sample, depth));
+  trees.innerHTML = diagrams.map((diagram, index) => `<figure class="tree" aria-labelledby="tree-title-${index}">
+    <figcaption id="tree-title-${index}">${models[index]}</figcaption>
+    <ul>${renderNode(diagram, index, routes[index].path)}</ul>
+  </figure>`).join("");
+
+  const comparison = revealed
+    ? "样本 2 和样本 4 走了相同的路径。它们的实际标签有什么不同？"
+    : "和样本 2 相比，年龄变了。两棵树里哪些判断结果会变？";
+  caseDetail.innerHTML = `<p><strong>样本 ${sample.id}</strong> · ${sample.age} 岁 · 薪资 ${numberFormat.format(sample.pay)}
+    ${revealed ? ` · 实际${label(sample.donated)}` : ""}</p>
+    ${sample.id === 4 ? `<p>${comparison}</p>` : ""}`;
+  feedback.textContent = revealed ? routes.map((route, index) => {
+    const model = models[index];
+    const pathResult = picks[index] === route.path ? `你走对了${model}的路径` : `请沿高亮重走${model}的路径`;
+    const result = route.donated === sample.donated ? "分对" : "分错";
+    return `${pathResult}，这棵树${result}了`;
+  }).join("。") + "。" : "";
+
+  rows.innerHTML = samples.map(item => {
+    const checked = orderedSamples.slice(0, checkedCount).includes(item);
+    return `<tr${item === sample ? ' class="active"' : ""}>
+      <th scope="row">样本 ${item.id}<span class="features">${item.age} 岁 · ${numberFormat.format(item.pay)}</span></th>
+      <td>${checked ? label(item.donated) : "—"}</td>
+      ${predictionCell(item, 1, checked)}
+      ${predictionCell(item, 2, checked)}
+    </tr>`;
+  }).join("");
+  next.textContent = allChecked ? "去比较误差" : revealed ? "预测下一个样本" : `核对样本 ${sample.id}`;
+  next.disabled = !revealed && !picks.every(Boolean);
+  reset.disabled = checkedCount === 0 && !picks.some(Boolean);
+  progress.textContent = `已核对 ${checkedCount} / ${samples.length}`;
+  reflection.hidden = !allChecked || !takeaway.hidden;
 }
+
+trees.addEventListener("click", event => {
+  const leaf = event.target.closest("button[data-model]");
+  if (!leaf || revealed) return;
+  const model = Number(leaf.dataset.model);
+  picks[model] = leaf.dataset.key;
+  trees.querySelectorAll(`button[data-model="${model}"]`).forEach(button => {
+    button.setAttribute("aria-pressed", String(button === leaf));
+  });
+  next.disabled = !picks.every(Boolean);
+  reset.disabled = false;
+});
 
 const trainingTotal = branches.reduce((total, branch) => total + branchCounts(branch).reduce((sum, count) => sum + count), 0);
 renderErrorRates(trainingResults, [1, 2].map(trainingErrors), trainingTotal);
 next.addEventListener("click", () => {
-  step += 1;
+  if (!revealed) {
+    revealed = true;
+    render();
+    return;
+  }
+  if (sampleIndex === samples.length - 1) {
+    errorsTitle.focus();
+    return;
+  }
+  sampleIndex += 1;
+  revealed = false;
+  picks = ["", ""];
   render();
-  if (next.disabled) errorsTitle.focus();
+  caseDetail.focus();
+});
+reflection.addEventListener("submit", event => {
+  event.preventDefault();
+  const answer = new FormData(reflection).get("conclusion");
+  conclusionFeedback.textContent = {
+    holdout: "判断正确。这 5 条样本给出了两棵树在这一批数据上的比较结果。",
+    train: "训练样本参与了定树。要比较未见数据上的表现，看看下面这批留出样本的结果。",
+    future: "5 条新样本可以比较这一次的表现。要判断未来表现，还需要更充分的证据。",
+  }[answer];
+  renderErrorRates(holdoutResults, [1, 2].map(depth =>
+    samples.filter(sample => walk(sample, depth).donated !== sample.donated).length), samples.length);
+  takeaway.hidden = false;
+  reflection.hidden = true;
+  errorsTitle.focus();
 });
 reset.addEventListener("click", () => {
-  step = 0;
+  sampleIndex = 0;
+  revealed = false;
+  picks = ["", ""];
+  reflection.reset();
+  takeaway.hidden = true;
+  takeaway.querySelector("details").open = false;
+  holdoutResults.innerHTML = '<p class="subtle">核对全部样本后揭示。</p>';
   render();
-  next.focus();
+  caseDetail.focus();
 });
+holdoutResults.innerHTML = '<p class="subtle">核对全部样本后揭示。</p>';
 render();
 </script>
 </body>
