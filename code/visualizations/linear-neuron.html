@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单线性神经元的一步训练 · CS0502</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: #172e39;
+      background: #f7f6f0;
+      --ink: #172e39;
+      --muted: #49616a;
+      --rule: #d4dfdb;
+      --blue: #174c77;
+      --orange: #9c421d;
+      --green: #007061;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: auto; padding: 32px clamp(16px, 4vw, 54px) 40px; }
+    h1, h2, p, figure { margin: 0; }
+    p { line-height: 1.55; }
+    h1 { font-size: clamp(28px, 4vw, 46px); line-height: 1.2; margin: 5px 0 8px; }
+    h2 { font-size: 25px; }
+    small, .muted { color: var(--muted); }
+    header p { font-size: 17px; }
+    input, button { font: inherit; }
+    button { min-height: 42px; cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 25px 0 22px; }
+    .steps button {
+      text-align: left; padding: 9px 10px; color: var(--ink); background: transparent;
+      border: 0; border-top: 2px solid #adbfb9; line-height: 1.3;
+    }
+    .steps button[aria-current="step"] { border-color: var(--green); background: #e4f0e8; font-weight: 700; }
+    .steps button:disabled { color: #52646b; }
+    .steps span { display: inline-block; margin-right: 0.4em; font-variant-numeric: tabular-nums; }
+    .work { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(17px, 3vw, 38px); }
+    .plot { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 16px; align-self: start; }
+    .plot-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; }
+    .plot-head h2 { font-size: 20px; }
+    .plot svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+    .plot svg text { fill: var(--muted); font-size: 16px; }
+    .plot svg .grid { stroke: #e3ebe8; }
+    .plot svg .axes { stroke: #718a89; stroke-width: 1.5; }
+    .plot svg .before { stroke: var(--blue); stroke-width: 3; }
+    .plot svg .after { stroke: var(--green); stroke-width: 4; }
+    .plot svg .comparison { stroke-dasharray: 8 6; }
+    .plot svg .residual { stroke-width: 2; stroke-dasharray: 5 4; }
+    .plot svg .observed { fill: var(--orange); }
+    .plot svg .dot { stroke: #fff; stroke-width: 2; }
+    .plot svg .dot.before { fill: var(--blue); stroke: #fff; }
+    .plot svg .dot.after { fill: var(--green); stroke: #fff; }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px 17px; margin-bottom: 10px; color: var(--muted); }
+    .legend b { margin-right: 4px; }
+    .observed-key { color: var(--orange); }
+    .before-key { color: var(--blue); }
+    .after-key { color: var(--green); }
+    .plot-note { border-top: 1px solid var(--rule); padding-top: 10px; color: var(--muted); }
+    .worksheet { min-width: 0; }
+    .worksheet h2 { margin-bottom: 7px; }
+    .formula {
+      font-family: inherit; background: #ebece1; padding: 8px 12px; margin: 12px 0;
+      border-left: 3px solid #71978e; font-variant-numeric: tabular-nums;
+    }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid var(--rule); padding: 8px 6px; vertical-align: middle; }
+    th { font-weight: 600; }
+    .answer-table th:first-child { padding-left: 0; }
+    .fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
+    .fields label { display: grid; gap: 4px; }
+    input[type="number"] {
+      width: clamp(62px, 9vw, 105px); min-height: 40px; border: 1px solid #859c97; border-radius: 5px;
+      background: white; padding: 5px 8px; color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    input[aria-invalid="true"] { border: 2px solid var(--orange); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .controls button {
+      color: var(--ink); background: #fff; border: 1px solid #94aaa4; border-radius: 6px; padding: 7px 12px;
+    }
+    .controls button.primary { background: #075b50; border-color: #075b50; color: #fff; }
+    .controls button:disabled { background: #e8ebe5; color: #52646b; border-color: #aab7b2; }
+    #feedback { min-height: 1.6em; margin-top: 9px; font-weight: 600; }
+    #feedback[data-state="retry"] { color: var(--orange); }
+    #feedback[data-state="done"] { color: var(--green); }
+    details { margin-top: 10px; }
+    details summary { cursor: pointer; color: var(--blue); min-height: 32px; }
+    .worked { border-left: 3px solid var(--green); padding: 6px 0 6px 12px; margin-top: 10px; }
+    .worked p + p { margin-top: 4px; }
+    .explore { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 12px; }
+    .explore input { width: 100%; accent-color: var(--green); }
+    .explore label { display: block; margin: 4px 0; }
+    @media (max-width: 830px) {
+      main { padding-top: 21px; }
+      .work { grid-template-columns: 1fr; }
+      .plot { padding: 12px; }
+    }
+    @media (max-width: 480px) {
+      .steps { gap: 4px; margin-block: 18px; }
+      .steps button { padding: 5px; font-size: 14px; }
+      .steps span { display: block; }
+      .plot svg text { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <small>CS0502 · Slide16 P19–22</small>
+    <h1>单线性神经元的一步训练</h1>
+    <p><strong>先预测，再手算。</strong> 用同一组样本追踪直线怎样更新。</p>
+  </header>
+
+  <nav class="steps" aria-label="手算步骤">
+    <button type="button" data-step="0" aria-current="step"><span>1</span> 前向与残差</button>
+    <button type="button" data-step="1" disabled><span>2</span> 均方误差</button>
+    <button type="button" data-step="2" disabled><span>3</span> 两个偏导</button>
+    <button type="button" data-step="3" disabled><span>4</span> 更新与验算</button>
+  </nav>
+
+  <div class="work">
+    <figure class="plot">
+      <div class="plot-head">
+        <h2>样本与预测直线</h2>
+        <p class="muted" id="plot-parameters">初始 w = 1，b = 0</p>
+      </div>
+      <svg id="plot" viewBox="0 0 570 338" role="img" aria-label="真实样本 (1, 2) 和 (2, 3)"></svg>
+      <figcaption>
+        <div class="legend">
+          <span><b class="observed-key">◆</b>真实值</span>
+          <span id="before-key" hidden><b class="before-key" id="before-symbol">●</b><span id="before-label">初始预测</span></span>
+          <span id="after-key" hidden><b class="after-key">●</b>更新后预测</span>
+          <span id="residual-key" hidden>竖虚线是残差</span>
+        </div>
+        <p class="plot-note" id="plot-note" aria-live="polite">两个菱形是本次训练的真实样本。</p>
+      </figcaption>
+    </figure>
+
+    <section class="worksheet" aria-labelledby="stage-title">
+      <h2 id="stage-title" tabindex="-1"></h2>
+      <p id="prompt"></p>
+      <p class="formula" id="formula"></p>
+      <form id="worksheet" novalidate>
+        <div id="questions"></div>
+        <div class="controls">
+          <button type="submit" class="primary" id="check">核对手算</button>
+          <button type="button" id="reveal">看这一步的解法</button>
+          <button type="button" id="next" hidden>下一步</button>
+          <button type="button" id="reset">重新开始</button>
+        </div>
+      </form>
+      <p id="feedback" role="status" aria-live="polite" tabindex="-1"></p>
+      <details id="hint">
+        <summary>提示</summary>
+        <p id="hint-text"></p>
+      </details>
+      <div class="worked" id="worked" hidden></div>
+      <details class="explore" id="explore" hidden>
+        <summary>换一个学习率</summary>
+        <p>每次从初始参数走一步。先预测学习率增大时，均方误差会怎样变化。</p>
+        <label for="rate">学习率 η = <output id="rate-value" for="rate">0.1</output></label>
+        <input id="rate" type="range" min="0" max="0.5" step="0.01" value="0.1">
+      </details>
+    </section>
+  </div>
+</main>
+
+<script id="linear-neuron-model">
+  const samples = [{ x: 1, y: 2 }, { x: 2, y: 3 }];
+  const initial = { w: 1, b: 0 };
+  const defaultRate = 0.1;
+
+  function evaluate(parameters, data = samples) {
+    const rows = data.map(({ x, y }) => {
+      const prediction = parameters.w * x + parameters.b;
+      const residual = prediction - y;
+      return { x, y, prediction, residual };
+    });
+    const mean = term => rows.reduce((sum, row) => sum + term(row), 0) / rows.length;
+    return {
+      rows,
+      loss: mean(row => row.residual ** 2),
+      dw: 2 * mean(row => row.residual * row.x),
+      db: 2 * mean(row => row.residual),
+    };
+  }
+
+  function update(parameters, gradient, rate) {
+    return { w: parameters.w - rate * gradient.dw, b: parameters.b - rate * gradient.db };
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const number = value => Number(value.toFixed(4)).toString().replace(/^-/, "−");
+  const initialResult = evaluate(initial);
+  const updated = update(initial, initialResult, defaultRate);
+  const updatedResult = evaluate(updated);
+
+  const stages = [
+    {
+      title: "前向预测与残差",
+      prompt: "把每个 x 代入初始直线。填出预测值，再与真实值相减。",
+      formula: "ŷ = 1 × x + 0　　e = ŷ − y",
+      hint: "先固定一条样本的 x。预测点在真实点下方时，预测值减真实值为负。",
+      fields: initialResult.rows.flatMap((row, index) => [
+        { id: `pred-${index}`, label: `样本 ${index + 1} 的预测值`, value: row.prediction },
+        { id: `res-${index}`, label: `样本 ${index + 1} 的残差`, value: row.residual },
+      ]),
+      work: initialResult.rows.map(row =>
+        `x = ${row.x} 时，ŷ = 1 × ${row.x} + 0 = ${number(row.prediction)}，e = ${number(row.prediction)} − ${row.y} = ${number(row.residual)}。`),
+    },
+    {
+      title: "均方误差（MSE）",
+      prompt: "每条残差先平方，再对两条样本取平均。",
+      formula: "L = (1/n) Σ eᵢ²　　n = 2",
+      hint: "先算 (−1)²，再把两个平方项加起来，最后除以样本数。",
+      fields: [{ id: "loss", label: "初始 MSE", value: initialResult.loss }],
+      work: [`L = [(${number(initialResult.rows[0].residual)})² + (${number(initialResult.rows[1].residual)})²] / 2 = ${number(initialResult.loss)}。`],
+    },
+    {
+      title: "损失对 w 和 b 的偏导",
+      prompt: "分别算两个偏导。先写每条样本的贡献，再相加并乘 2/n。",
+      formula: "∂L/∂w = (2/n) Σ eᵢxᵢ　　∂L/∂b = (2/n) Σ eᵢ",
+      hint: "对 w 的每项多乘一个 xᵢ。若有三条样本，公因子是 2/3。",
+      fields: [
+        { id: "dw", label: "∂L/∂w", value: initialResult.dw },
+        { id: "db", label: "∂L/∂b", value: initialResult.db },
+      ],
+      work: [
+        `∂L/∂w = (2/2) × [(−1) × 1 + (−1) × 2] = ${number(initialResult.dw)}。`,
+        `∂L/∂b = (2/2) × [(−1) + (−1)] = ${number(initialResult.db)}。`,
+        "两个残差相同。第二条样本的 x 是第一条的两倍，所以对 w 的梯度贡献也是两倍。",
+      ],
+    },
+    {
+      title: "同步更新与验算",
+      prompt: "用旧参数上的两个偏导同时更新 w、b。再用新直线算两次预测和新 MSE。",
+      formula: "参数新值 = 参数旧值 − η × 偏导　　η = 0.1",
+      hint: "减去负数会增大参数。用更新后的两个参数一起算预测，再按预测减真实求残差。",
+      fields: [
+        { id: "new-w", label: "新权重 w", value: updated.w },
+        { id: "new-b", label: "新偏置 b", value: updated.b },
+        { id: "new-loss", label: "更新后 MSE", value: updatedResult.loss },
+      ],
+      work: [
+        `w = 1 − 0.1 × (−3) = ${number(updated.w)}，b = 0 − 0.1 × (−2) = ${number(updated.b)}。`,
+        `新预测为 ${updatedResult.rows.map(row => number(row.prediction)).join("、")}，新残差为 ${updatedResult.rows.map(row => number(row.residual)).join("、")}。`,
+        `新 MSE = (0.25 + 0.04) / 2 = ${number(updatedResult.loss)}。`,
+      ],
+    },
+  ];
+
+  const controls = Array.from(document.querySelectorAll("[data-step]"));
+  let active = 0;
+  let answers = stages.map(() => ({ values: {}, done: false, revealed: false }));
+
+  function drawPlot() {
+    const compare = active === 3 && answers[3].done;
+    const showInitial = active > 0 || answers[0].done;
+    const rate = byId("rate").valueAsNumber;
+    const parameters = update(initial, initialResult, rate);
+    const result = evaluate(parameters);
+    const endX = 2.5;
+    const maxY = compare ? Math.max(4, Math.ceil(parameters.w * endX + parameters.b)) : 4;
+    const left = 45, right = 542, top = 32, bottom = 294;
+    const xPos = x => left + x / endX * (right - left);
+    const yPos = y => bottom - y / maxY * (bottom - top);
+    const line = (x1, y1, x2, y2, type) =>
+      `<line class="${type}" x1="${xPos(x1)}" y1="${yPos(y1)}" x2="${xPos(x2)}" y2="${yPos(y2)}"/>`;
+    const fitLine = (fit, type) => line(0, fit.b, endX, fit.w * endX + fit.b, type);
+    const predictions = (rows, type) => rows.map(row =>
+      line(row.x, row.y, row.x, row.prediction, `residual ${type}`) +
+      `<circle class="dot ${type}" cx="${xPos(row.x)}" cy="${yPos(row.prediction)}" r="6"/>`).join("");
+
+    const grid = Array.from({ length: maxY + 1 }, (_, y) =>
+      line(0, y, endX, y, "grid") +
+      `<text x="${left - 11}" y="${yPos(y) + 6}" text-anchor="end">${y}</text>`).join("");
+    const xTicks = [0, 1, 2].map(x =>
+      line(x, 0, x, maxY, "grid") +
+      `<text x="${xPos(x)}" y="${bottom + 23}" text-anchor="middle">${x}</text>`).join("");
+    const observed = samples.map(({ x, y }) => {
+      const cx = xPos(x), cy = yPos(y);
+      return `<path class="observed" d="M ${cx} ${cy - 8} l 8 8 -8 8 -8 -8 z"/>`;
+    }).join("");
+    const beforeLine = showInitial ? fitLine(initial, compare ? "before comparison" : "before") : "";
+    const afterLine = compare ? fitLine(parameters, "after") : "";
+    const marks = compare ? predictions(result.rows, "after") : showInitial ? predictions(initialResult.rows, "before") : "";
+    const plot = byId("plot");
+    plot.innerHTML = grid + xTicks + line(0, 0, endX, 0, "axes") + line(0, 0, 0, maxY, "axes") +
+      `<text x="${left}" y="19" text-anchor="middle">y</text><text x="${right}" y="${bottom + 23}" text-anchor="end">x</text>` +
+      beforeLine + afterLine + marks + observed;
+    const description = ["真实样本为 (1, 2) 和 (2, 3)"];
+    if (showInitial) description.push("初始预测为 1 和 2");
+    if (compare) description.push(`更新后预测为 ${result.rows.map(row => number(row.prediction)).join(" 和 ")}`);
+    plot.setAttribute("aria-label", description.join("。"));
+    byId("before-key").hidden = !showInitial;
+    byId("before-symbol").textContent = compare ? "┄" : "●";
+    byId("before-label").textContent = compare ? "初始直线" : "初始预测";
+    byId("after-key").hidden = !compare;
+    byId("residual-key").hidden = !showInitial;
+    byId("plot-parameters").textContent = compare
+      ? `更新后 w = ${number(parameters.w)}，b = ${number(parameters.b)}`
+      : "初始 w = 1，b = 0";
+    byId("rate-value").textContent = number(rate);
+    const change = Math.abs(result.loss - initialResult.loss) < 1e-9 ? "持平"
+      : result.loss < initialResult.loss ? "下降" : "上升";
+    byId("plot-note").textContent = compare
+      ? `训练 MSE 从 ${number(initialResult.loss)} 变为 ${number(result.loss)}（${change}）。`
+      : showInitial ? "每段竖虚线连起同一个 x 的预测值与真实值。" : "两个菱形是本次训练的真实样本。";
+  }
+
+  function fieldMarkup(field, state, showLabel) {
+    const caption = showLabel ? `<span>${field.label}</span>` : "";
+    const saved = state.values[field.id] ?? "";
+    return `<label>${caption}<input type="number" step="any" id="${field.id}" aria-label="${field.label}"
+      value="${saved}" ${state.done ? "readonly" : ""}></label>`;
+  }
+
+  function renderStage(focus = false) {
+    const stage = stages[active];
+    const state = answers[active];
+    const firstUnfinished = answers.findIndex(answer => !answer.done);
+    controls.forEach((button, index) => {
+      button.disabled = firstUnfinished >= 0 && index > firstUnfinished;
+      if (index === active) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    byId("stage-title").textContent = stage.title;
+    byId("prompt").textContent = stage.prompt;
+    byId("formula").textContent = stage.formula;
+    byId("hint").open = false;
+    byId("hint").hidden = state.done;
+    byId("hint-text").textContent = stage.hint;
+    byId("questions").innerHTML = active === 0
+      ? `<table class="answer-table"><thead><tr><th scope="col">样本</th><th scope="col">x</th><th scope="col">真实 y</th>
+          <th scope="col">预测 ŷ</th><th scope="col">残差 e</th></tr></thead><tbody>${samples.map(({ x, y }, index) =>
+        `<tr><th scope="row">${index + 1}</th><td>${x}</td><td>${y}</td>
+         <td>${fieldMarkup(stage.fields[2 * index], state, false)}</td>
+         <td>${fieldMarkup(stage.fields[2 * index + 1], state, false)}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="fields">${stage.fields.map(field => fieldMarkup(field, state, true)).join("")}</div>`;
+    byId("worked").innerHTML = state.done ? stage.work.map(text => `<p>${text}</p>`).join("") : "";
+    byId("worked").hidden = !state.done;
+    byId("check").hidden = state.done;
+    byId("reveal").hidden = state.done;
+    byId("next").hidden = !state.done || active === stages.length - 1;
+    byId("explore").hidden = active !== 3 || !state.done;
+    byId("feedback").textContent = state.done ? (state.revealed ? "已显示本步解法。" : "本步手算正确。") : "";
+    byId("feedback").dataset.state = state.done ? "done" : "";
+    drawPlot();
+    if (focus) byId("stage-title").focus();
+  }
+
+  function finish(revealed) {
+    const state = answers[active];
+    state.done = true;
+    state.revealed = revealed;
+    for (const field of stages[active].fields) state.values[field.id] = Number(field.value.toFixed(6));
+    renderStage();
+    const nextTarget = active < stages.length - 1 ? "next" : "feedback";
+    byId(nextTarget).focus();
+  }
+
+  byId("worksheet").addEventListener("submit", event => {
+    event.preventDefault();
+    if (answers[active].done) return;
+    const errors = stages[active].fields.filter(field => {
+      const input = byId(field.id);
+      const wrong = !Number.isFinite(input.valueAsNumber) || Math.abs(input.valueAsNumber - field.value) > 1e-6;
+      input.setAttribute("aria-invalid", String(wrong));
+      return wrong;
+    });
+    if (errors.length === 0) {
+      finish(false);
+    } else {
+      byId("feedback").textContent = `请核对 ${errors.map(error => error.label).join("、")}。`;
+      byId("feedback").dataset.state = "retry";
+      byId(errors[0].id).focus();
+    }
+  });
+
+  byId("questions").addEventListener("input", event => {
+    const input = event.target;
+    answers[active].values[input.id] = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : "";
+    input.removeAttribute("aria-invalid");
+  });
+  byId("reveal").addEventListener("click", () => finish(true));
+  byId("next").addEventListener("click", () => { active += 1; renderStage(true); });
+  controls.forEach((button, index) => button.addEventListener("click", () => {
+    active = index;
+    renderStage(true);
+  }));
+  byId("reset").addEventListener("click", () => {
+    active = 0;
+    answers = stages.map(() => ({ values: {}, done: false, revealed: false }));
+    byId("rate").value = defaultRate;
+    byId("explore").open = false;
+    renderStage(true);
+  });
+  byId("rate").addEventListener("input", drawPlot);
+  renderStage();
+</script>
+</body>
+</html>

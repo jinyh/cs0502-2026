@@ -4,6 +4,7 @@
 
 ## 直接打开
 
+- [单线性神经元的一步训练](linear-neuron.html) 配合 2026 版 Slide16 P19–22。逐步填写并核对预测、残差、均方误差、偏导和更新结果。完成后可改变学习率，对照初始与更新后的直线。
 - [两棵树的留出评估](holdout-error.html)：在两棵树上各选一个叶节点，核对 5 个留出样本走过的路径，再数错并判断这批数据支持什么结论。配合 2026 版 Slide15 P19–20。
 - [聚类算法：K-Means、层次聚类与 DBSCAN](clustering.html)：支持[同分布三算法对比](clustering.html#compare)（双弯月+噪声、球形团、同心圆、离群点、密度不均，支持点画加点与实时调参），以及 [K-Means 分步](clustering.html#kmeans)（P28 八小区双初值）、[层次聚类与树图](clustering.html#hierarchical)（P30 六点系统树图与切割）、[DBSCAN 分步](clustering.html#dbscan)（P32 八点手算与边界不扩张）。配合 2026 版 Slide14 P24–P34，见[课堂讲法](clustering-guide.md)。
 - [购物篮里的关联规则：Apriori](apriori.html)：用 8 笔交易核对支持度、置信度和提升度，再调整最小支持度，沿三层项集图追踪剪枝。配合 2026 版 Slide14 P17–18。
