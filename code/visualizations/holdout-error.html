@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两棵树的留出评估 · CS0502</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #162c41;
+    --muted: #465e72;
+    --line: #d3e0e9;
+    --blue: #004098;
+    --paper: #f3f7fa;
+    --tint: #edf4fb;
+    --teal: #075951;
+    --teal-light: #e6f3ef;
+    --wrong: #9e3124;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  main { width: min(1100px, 100%); margin: auto; padding: 18px 26px 28px; }
+  header { border-top: 5px solid var(--blue); padding: 12px 0 16px; }
+  header p { color: var(--blue); font-size: 15px; font-weight: 650; }
+  h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; margin: 5px 0 0; }
+  h2 { font-size: 21px; margin: 0; }
+  p { margin: 0; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 11px; padding: 16px; min-width: 0; }
+  .intro { margin-top: 5px; color: var(--muted); }
+  .active-case { margin-top: 12px; border-inline-start: 4px solid var(--blue); background: var(--tint); padding: 9px 12px; }
+  .active-case p + p { margin-top: 4px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 10px; }
+  button { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); padding: 6px 12px; font: inherit; font-weight: 650; cursor: pointer; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: white; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid #a9571f; outline-offset: 3px; }
+  .subtle { color: var(--muted); font-size: 15px; }
+  .samples { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  .samples th, .samples td { text-align: center; padding: 7px 3px; border-bottom: 1px solid var(--line); }
+  .samples th:first-child { width: 30%; text-align: left; padding-left: 6px; }
+  .samples thead { background: var(--paper); }
+  .samples tr.active { background: var(--tint); }
+  .features { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+  .wrong { color: var(--wrong); font-weight: 650; }
+  .correct { color: var(--teal); }
+  .metrics { display: grid; gap: 12px; margin-top: 9px; }
+  .metric { border-top: 1px solid var(--line); padding-top: 8px; }
+  .metric h3 { margin: 0 0 5px; font-size: 16px; }
+  .metric-row { display: grid; grid-template-columns: 3.4em minmax(18px, 1fr) auto; gap: 8px; align-items: center; padding: 4px; font-size: 15px; }
+  .metric-row.best { background: var(--teal-light); }
+  .track { height: 7px; background: var(--paper); }
+  .fill { display: block; height: 100%; background: var(--blue); }
+  .best .fill { background: var(--teal); }
+  .value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .takeaway { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .takeaway p + p { margin-top: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 790px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    main { padding-inline: 12px; }
+  }
+  @media (max-width: 410px) {
+    .panel { padding: 10px; }
+    .samples { font-size: 15px; }
+    .features { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p>CS0502 计算机科学导论 · 数据挖掘二 · Slide15 P19–20</p>
+    <h1>两棵树的留出评估</h1>
+  </header>
+  <div class="layout">
+    <section class="panel" aria-labelledby="samples-title">
+      <h2 id="samples-title">逐条核对 5 个留出样本</h2>
+      <p class="intro">两棵树都先用年龄 50 岁划分。一层树取该分支在训练集中的多数类。两层树再看薪资，年龄 ≤ 50 岁用 60,000 作阈值，其余用 50,000。薪资超过阈值时预测捐赠。</p>
+      <div class="active-case" id="case" aria-live="polite"></div>
+      <div class="controls">
+        <button type="button" class="primary" id="next" disabled>核对样本 2</button>
+        <button type="button" id="reset" disabled>重来</button>
+        <span class="subtle" id="progress">已核对 0 / 5</span>
+      </div>
+      <table class="samples" aria-label="虚构捐赠样本的实际标签与两棵树的预测">
+        <thead><tr><th scope="col">样本</th><th scope="col">实际</th><th scope="col">一层树</th><th scope="col">两层树</th></tr></thead>
+        <tbody id="samples"></tbody>
+      </table>
+      <noscript><p>启用 JavaScript 后即可逐条核对预测。</p></noscript>
+    </section>
+    <section class="panel" aria-labelledby="errors-title">
+      <h2 id="errors-title" tabindex="-1">比较分类错误率</h2>
+      <p class="intro">错分样本数 ÷ 当前数据集样本数。留出样本只用于评估。</p>
+      <div class="metrics" aria-live="polite">
+        <div class="metric">
+          <h3>训练集 · 11 个样本</h3>
+          <div id="training-results"></div>
+        </div>
+        <div class="metric">
+          <h3>留出集 · 5 个样本</h3>
+          <div id="holdout-results"></div>
+        </div>
+        <div class="takeaway" id="takeaway" hidden>
+          <p><strong>两棵树的误差排序反转了。</strong>训练集上两层树错得少，这批留出样本上一层树错得少。</p>
+          <p>如果想判断哪棵树在未来的数据上更好，还要怎样收集和使用新的样本？</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const samples = [
+  { id: 1, age: 27, pay: 37000, donated: false },
+  { id: 2, age: 51, pay: 48000, donated: false },
+  { id: 3, age: 40, pay: 62000, donated: false },
+  { id: 4, age: 56, pay: 48000, donated: true },
+  { id: 5, age: 55, pay: 59000, donated: true },
+];
+// 每个分支的两个训练叶节点分别预测不捐赠和捐赠，记录标签计数即可计算训练误差。
+const branches = [
+  { ageTest: "年龄 ≤ 50", threshold: 60000, leaves: [[4, 0], [0, 1]] },
+  { ageTest: "年龄 > 50", threshold: 50000, leaves: [[1, 0], [0, 5]] },
+];
+const revealOrder = [2, 3, 4, 1, 5];
+const numberFormat = new Intl.NumberFormat("en-US");
+const models = ["一层树", "两层树"];
+const next = document.querySelector("#next");
+const reset = document.querySelector("#reset");
+const caseDetail = document.querySelector("#case");
+const rows = document.querySelector("#samples");
+const progress = document.querySelector("#progress");
+const errorsTitle = document.querySelector("#errors-title");
+const trainingResults = document.querySelector("#training-results");
+const holdoutResults = document.querySelector("#holdout-results");
+const takeaway = document.querySelector("#takeaway");
+let step = 0;
+
+const label = donated => donated ? "捐赠" : "不捐赠";
+const branchFor = age => branches[age <= 50 ? 0 : 1];
+
+function majority([negative, positive]) {
+  return positive > negative;
+}
+
+function branchCounts({ leaves }) {
+  return [leaves[0][0] + leaves[1][0], leaves[0][1] + leaves[1][1]];
+}
+
+function predict({ age, pay }, depth) {
+  const branch = branchFor(age);
+  if (depth === 1) return majority(branchCounts(branch));
+  return majority(branch.leaves[pay <= branch.threshold ? 0 : 1]);
+}
+
+function trainingErrors(depth) {
+  return branches.reduce((errors, branch) => {
+    const groups = depth === 1 ? [branchCounts(branch)] : branch.leaves;
+    return errors + groups.reduce((subtotal, [negative, positive]) => subtotal + Math.min(negative, positive), 0);
+  }, 0);
+}
+
+function renderErrorRates(target, counts, total) {
+  target.innerHTML = models.map((model, index) => {
+    const count = counts[index];
+    if (count === undefined) {
+      return `<div class="metric-row"><span>${model}</span><span></span><span class="value">待揭示</span></div>`;
+    }
+    const percent = 100 * count / total;
+    const best = count < counts[1 - index] ? " best" : "";
+    return `<div class="metric-row${best}"><span>${model}</span>
+      <span class="track" aria-hidden="true"><span class="fill" style="width: ${percent}%"></span></span>
+      <span class="value">${count} / ${total} · ${+percent.toFixed(1)}%</span></div>`;
+  }).join("");
+}
+
+function predictionCell(sample, depth, checked) {
+  if (!checked) return '<td aria-label="尚未核对">—</td>';
+  const prediction = predict(sample, depth);
+  const correct = prediction === sample.donated;
+  return `<td class="${correct ? "correct" : "wrong"}">${label(prediction)}
+    <span aria-hidden="true">${correct ? "✓" : "×"}</span><span class="sr-only">${correct ? "，正确" : "，错误"}</span></td>`;
+}
+
+function caseText(recent, allChecked, showedSummary) {
+  if (showedSummary) return "<p>对照两个数据集，哪棵树的错误率较低？</p>";
+  if (!recent) {
+    const [young, old] = branches.map(branch => label(majority(branchCounts(branch))));
+    return `<p><strong>先预测样本 2。</strong>一层树在年龄 ≤ 50 岁时预测${young}，其余预测${old}。51 岁、薪资 48,000 的样本在两棵树中分别会怎样？</p>`;
+  }
+
+  const { ageTest, threshold } = branchFor(recent.age);
+  const payTest = recent.pay <= threshold ? "≤" : ">";
+  const followup = allChecked ? "<p>请先数出两棵树各错几次，再揭示留出误差。</p>" : "";
+  return `<p><strong>样本 ${recent.id} · ${ageTest}</strong></p>
+    <p>一层树在年龄分支预测${label(predict(recent, 1))}。两层树沿薪资 ${payTest} ${numberFormat.format(threshold)} 的分支预测${label(predict(recent, 2))}。</p>${followup}`;
+}
+
+function render() {
+  const allChecked = step >= revealOrder.length;
+  const showedSummary = step > revealOrder.length;
+  const checkedIds = revealOrder.slice(0, step);
+  const recent = samples.find(sample => sample.id === checkedIds.at(-1));
+  const activeId = recent?.id ?? revealOrder[0];
+  rows.innerHTML = samples.map(sample => `
+    <tr${sample.id === activeId && !showedSummary ? ' class="active"' : ""}>
+      <th scope="row">样本 ${sample.id}<span class="features">${sample.age} 岁 · ${numberFormat.format(sample.pay)}</span></th>
+      <td>${label(sample.donated)}</td>
+      ${predictionCell(sample, 1, checkedIds.includes(sample.id))}
+      ${predictionCell(sample, 2, checkedIds.includes(sample.id))}
+    </tr>`).join("");
+  caseDetail.innerHTML = caseText(recent, allChecked, showedSummary);
+  next.textContent = allChecked ? "揭示留出误差" : `核对样本 ${revealOrder[step]}`;
+  next.disabled = showedSummary;
+  reset.disabled = step === 0;
+  progress.textContent = `已核对 ${checkedIds.length} / ${samples.length}`;
+  const counts = showedSummary
+    ? [1, 2].map(depth => samples.filter(sample => predict(sample, depth) !== sample.donated).length)
+    : [];
+  renderErrorRates(holdoutResults, counts, samples.length);
+  takeaway.hidden = !showedSummary;
+}
+
+const trainingTotal = branches.reduce((total, branch) => total + branchCounts(branch).reduce((sum, count) => sum + count), 0);
+renderErrorRates(trainingResults, [1, 2].map(trainingErrors), trainingTotal);
+next.addEventListener("click", () => {
+  step += 1;
+  render();
+  if (next.disabled) errorsTitle.focus();
+});
+reset.addEventListener("click", () => {
+  step = 0;
+  render();
+  next.focus();
+});
+render();
+</script>
+</body>
+</html>
