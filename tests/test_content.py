@@ -379,7 +379,10 @@ def test_student_guide_covers_commands_and_code_catalog():
         assert f"`{example}`" in code_readme, example
 
     assert len(list((ROOT / "code" / "labs").glob("lab-*"))) == 8
-    assert len(list((ROOT / "code" / "visualizations").glob("*.html"))) >= 13
+    visualizations = ROOT / "code" / "visualizations"
+    visualization_index = (visualizations / "README.md").read_text(encoding="utf-8")
+    for page in visualizations.glob("*.html"):
+        assert f"]({page.name})" in visualization_index, page.name
 
 
 def test_no_plaintext_provider_credentials_in_tracked_course_files():

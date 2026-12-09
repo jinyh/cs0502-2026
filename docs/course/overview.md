@@ -57,6 +57,7 @@ CS0502「计算机科学导论」（Introduction to Computer Science）面向非
 
 - [2026 秋季教学日历](schedule.md)
 - [课堂与作业规范](policies.md)
+- [机器学习二的三个交互案例](slide17-interactions.md)
 
 课程说明以上述正式信息为准。想进一步阅读概念卡、运行实验或使用 OpenCode，可以进入[拓展学习（可选）](../extension/README.md)；这些资源默认不构成课程必做内容。
 

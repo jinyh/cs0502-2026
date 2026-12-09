@@ -186,7 +186,7 @@ lectures:
     supporting_cards: [18-computer-vision, 20-speech-recognition, 21-llm]
     examples: [17_generalization.py, 21_ngram.py]
     labs: [lab-07-machine-learning]
-    visualizations: []
+    visualizations: [perceptron-xor.html, causal-attention.html, rnn-music-transfer.html]
     figures: [17-neural-learning.svg, 18-convolution.svg, 20-rnn-asr.svg]
     assessment_tags: [模型追踪, 架构比较, 模态评价]
   - id: L20

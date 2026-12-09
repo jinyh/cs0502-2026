@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自注意力与逐词元生成 | CS0502</title>
+<style>
+  :root { color-scheme: light; color: #102440; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1150px; margin: auto; padding: 24px clamp(12px, 4vw, 44px); }
+  h1 { margin: 0; font-size: clamp(25px, 4vw, 39px); }
+  h2 { margin: 0 0 8px; font-size: 1.13rem; }
+  p { margin: 8px 0 14px; }
+  .question { border-left: 4px solid #1b61a6; padding: 8px 12px; background: #e5f0fc; }
+  section { min-width: 0; padding: 16px; border: 1px solid #cbd8e7; border-radius: 10px; background: white; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 12px; margin: 0 0 12px; }
+  label { display: grid; gap: 2px; }
+  .checkbox { display: flex; align-items: center; gap: 5px; min-height: 42px; }
+  button, select { font: inherit; min-height: 42px; border: 1px solid #8aa6c3; background: white; color: inherit; border-radius: 6px; padding: 4px 9px; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { color: #566475; background: #e9eef5; }
+  .tokens { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; }
+  .tokens li { padding: 4px 8px; background: #edf2f9; border-radius: 4px; }
+  .tokens [aria-current] { color: white; background: #164d80; }
+  .tokens [data-future] { background: #f2ece3; color: #604728; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  table { width: 100%; text-align: center; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid #dce4ec; padding: 4px 2px; }
+  .matrix { table-layout: fixed; font-size: clamp(.72rem, 1.5vw, .94rem); }
+  .matrix tbody th { overflow-wrap: anywhere; }
+  .matrix tr[data-current] th { background: #164d80; color: white; }
+  .matrix td[data-masked] { background: #f1f2f4; color: #485869; }
+  .row-detail { font-size: .86rem; }
+  .detail { color: #37516b; font-size: .92rem; }
+  .probs { padding: 0; list-style: none; }
+  .probs li { display: grid; grid-template-columns: minmax(50px, 1fr) minmax(40px, 2fr) 54px; gap: 6px; align-items: center; }
+  meter { width: 100%; }
+  details, footer { margin-top: 15px; }
+  summary { cursor: pointer; }
+  a { color: #175a91; }
+  [hidden] { display: none !important; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 420px) { section { padding: 8px; } .row-detail { font-size: .75rem; } }
+</style>
+<main>
+  <header>
+    <h1>一句话里，当前位置能读到哪里？</h1>
+    <p>Slide17 P15–21、P23 · scaled dot-product attention、因果掩码（causal mask）与自回归（autoregression）</p>
+  </header>
+  <p class="question">先预测：站在「那台」，把后面的训练目标改成「仪器」，当前位置的注意力和下一词元分布会变吗？再只改句首设备，重做同一个判断。</p>
+  <div class="controls">
+    <label>计算阶段
+      <select id="mode"><option value="train">训练 · 全句已知</option><option value="generate">生成 · 只给前缀</option></select>
+    </label>
+    <label>句首设备
+      <select id="device"><option>示波器</option><option>显微镜</option></select>
+    </label>
+    <label class="training-only">改写第 6 个词元
+      <select id="target"><option>示波器</option><option>显微镜</option><option>仪器</option></select>
+    </label>
+    <label class="training-only checkbox">
+      <input id="mask" type="checkbox" checked> 启用因果掩码
+    </label>
+    <button id="next-token" type="button" hidden>生成一个词元</button>
+    <button id="replay" type="button" hidden>重置前缀</button>
+  </div>
+  <ol class="tokens" id="tokens" aria-label="课堂示例词元序列"></ol>
+  <p id="phase-description"></p>
+  <div class="layout">
+    <section aria-labelledby="matrix-title">
+      <h2 id="matrix-title">每一行是一处 query</h2>
+      <div class="controls">
+        <label>观察位置
+          <select id="position"></select>
+        </label>
+        <label>注意力头（head）
+          <select id="head"><option value="0">设备线索</option><option value="1">动作线索</option></select>
+        </label>
+      </div>
+      <table class="matrix">
+        <caption class="detail">行 → 列的注意力权重（%，取整）。× 表示已遮住。</caption>
+        <thead id="matrix-cols"></thead><tbody id="matrix-rows"></tbody>
+      </table>
+      <p class="detail">训练时同一层能同时计算各行。每行只使用可见的 key，即使完整训练序列已经提供。</p>
+    </section>
+    <section aria-labelledby="math-title">
+      <h2 id="math-title">从 Q、K、V 到加权结果</h2>
+      <p class="detail" id="query"></p>
+      <table class="row-detail">
+        <thead><tr><th scope="col">来源词元</th><th scope="col">key</th><th scope="col">value</th><th scope="col">分数</th><th scope="col">权重</th></tr></thead>
+        <tbody id="attention-terms"></tbody>
+      </table>
+      <p id="weighted"></p>
+      <h2>下一词元分布</h2>
+      <ul class="probs" id="probabilities"></ul>
+      <p id="prediction-status" aria-live="polite"></p>
+      <p class="detail">本页的 Q、K、V 和输出层参数为课堂手工设定。注意力权重表示各位置对本头加权结果的贡献比例，输出层另算词表概率。</p>
+    </section>
+  </div>
+  <details>
+    <summary>核对推理</summary>
+    <p>query（查询）与各 key（键）做点积后除以 √2。遮住的位置在 softmax 前移除。可见位置的分数归一化后权重之和为 1，再用它们求 value（值）的加权和。切换设备线索和动作线索，比较两组加权结果。</p>
+    <p>启用掩码时，第 5 位「那台」的输出只取决于第 1–5 位。改变第 6 位会换掉监督目标。关闭掩码，第 5 位可从第 6 位获取信息，可用来演示预测目标泄漏。将第 1 位改成「显微镜」属于合法的上下文变化。</p>
+    <p>生成时先计算前缀，再把选出的词元拼回末尾。下一步依赖刚拼入的词元。课堂示例按固定词表分词，并用最高概率选词（greedy decoding）。</p>
+  </details>
+  <footer class="detail">内容改编自 <a href="https://web.stanford.edu/class/cs224n/slides_w25/cs224n-2025-lecture08-transformers.pdf#page=22" target="_blank" rel="noopener">Stanford CS224N，Lecture 8 的单头、多头与矩阵练习</a>。</footer>
+</main>
+<script id="attention-model">
+  const VOCABULARY = ["示波器", "显微镜", "仪器", "。"];
+  const PREFIX_LENGTH = 5;
+
+  function promptTokens(device) {
+    return [device, "坏了", "同学", "修好了", "那台"];
+  }
+
+  function softmax(scores) {
+    const maximum = Math.max(...scores);
+    const weights = scores.map(score => Math.exp(score - maximum));
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    return weights.map(weight => weight / total);
+  }
+
+  function attentionRow(tokens, position, head, masked) {
+    const current = tokens[position];
+    const query = head === 0
+      ? (current === "那台" ? [2, 0] : [1, 0.5])
+      : (current === "那台" ? [2, 0] : [1, 1]);
+    const terms = tokens.map((token, index) => {
+      const device = VOCABULARY.indexOf(token);
+      const isDevice = device >= 0 && device <= 2;
+      const isRepair = token === "修好了";
+      const isFailure = token === "坏了";
+      const key = head === 0 ? [isDevice ? 2 : 0, index / 4] : [isRepair ? 2 : 0, isFailure ? 1 : 0];
+      const value = head === 0 ? [Number(device === 0), Number(device === 1)] : [Number(isRepair), Number(isFailure)];
+      const hidden = masked && index > position;
+      const score = hidden ? -Infinity : (query[0] * key[0] + query[1] * key[1]) / Math.sqrt(2);
+      return { token, key, value, hidden, score };
+    });
+    const weights = softmax(terms.map(term => term.score));
+    const weighted = [0, 0];
+    terms.forEach((term, index) => {
+      term.weight = weights[index];
+      weighted[0] += term.weight * term.value[0];
+      weighted[1] += term.weight * term.value[1];
+    });
+    return { query, terms, weighted };
+  }
+
+  function nextDistribution(tokens, position, masked) {
+    const [scope, microscope] = attentionRow(tokens, position, 0, masked).weighted;
+    const [repair] = attentionRow(tokens, position, 1, masked).weighted;
+    const afterDevice = VOCABULARY.slice(0, 3).includes(tokens[position]) && position >= PREFIX_LENGTH;
+    return softmax([4 * scope, 4 * microscope, repair, afterDevice ? 6 : -2]);
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const mode = byId("mode");
+  const device = byId("device");
+  const position = byId("position");
+  let queryPosition = PREFIX_LENGTH - 1;
+  let generated = [];
+  const formatVector = vector => "(" + vector.map(value => Number(value.toFixed(2))).join(", ") + ")";
+
+  function tableRow(columns, firstIsHeading = false) {
+    const row = document.createElement("tr");
+    columns.forEach((column, index) => {
+      const element = firstIsHeading && index === 0 ? document.createElement("th") : row.insertCell();
+      if (firstIsHeading && index === 0) {
+        element.scope = "row";
+        row.append(element);
+      }
+      element.textContent = column;
+    });
+    return row;
+  }
+
+  function render() {
+    const training = mode.value === "train";
+    const masked = !training || byId("mask").checked;
+    const prefix = promptTokens(device.value);
+    const tokens = training ? [...prefix, byId("target").value, "。"] : [...prefix, ...generated];
+    const current = training ? queryPosition : tokens.length - 1;
+    const head = Number(byId("head").value);
+    const attention = attentionRow(tokens, current, head, masked);
+    const distribution = nextDistribution(tokens, current, masked);
+    document.querySelectorAll(".training-only").forEach(control => { control.hidden = !training; });
+    byId("next-token").hidden = training;
+    byId("next-token").disabled = generated.length === 2;
+    byId("replay").hidden = training;
+
+    byId("tokens").replaceChildren(...tokens.map((token, index) => {
+      const item = document.createElement("li");
+      item.textContent = `${index + 1} ${token}`;
+      if (index === current) item.setAttribute("aria-current", "step");
+      if (training && index > current) item.dataset.future = "";
+      return item;
+    }));
+    byId("phase-description").textContent = training
+      ? "当前真值来自原序列的下一位。请选择不同观察位置，检查哪些列被遮住。"
+      : "每一步都从当前前缀计算分布。按「生成一个词元」查看选择如何进入下一步的前缀。";
+
+    position.replaceChildren(...tokens.slice(0, training ? -1 : tokens.length).map((token, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = `${index + 1} · ${token}`;
+      return option;
+    }));
+    position.value = current;
+    position.disabled = !training;
+    const headings = document.createElement("tr");
+    for (const label of ["读→", ...tokens.map((_, index) => index + 1)]) {
+      const heading = document.createElement("th");
+      heading.scope = "col";
+      heading.textContent = label;
+      headings.append(heading);
+    }
+    byId("matrix-cols").replaceChildren(headings);
+    byId("matrix-rows").replaceChildren(...tokens.map((_, index) => {
+      const terms = attentionRow(tokens, index, head, masked).terms;
+      const row = tableRow([index + 1, ...terms.map(term => term.hidden ? "×" : (100 * term.weight).toFixed(0))], true);
+      if (index === current) row.dataset.current = "";
+      terms.forEach((term, column) => {
+        const cell = row.cells[column + 1];
+        if (term.hidden) cell.dataset.masked = "";
+        else cell.style.backgroundColor = `rgba(35, 131, 219, ${0.1 + 0.62 * term.weight})`;
+        cell.title = `${term.token} · ${term.hidden ? "已遮住" : (100 * term.weight).toFixed(2) + "%"}`;
+      });
+      return row;
+    }));
+    byId("query").textContent = `第 ${current + 1} 位「${tokens[current]}」的 query = ${formatVector(attention.query)}。分数为 Q·K / √2。`;
+    byId("attention-terms").replaceChildren(...attention.terms.map((term, index) => tableRow([
+      `${index + 1} ${term.token}`, formatVector(term.key), formatVector(term.value),
+      term.hidden ? "−∞" : term.score.toFixed(2), `${(100 * term.weight).toFixed(1)}%`
+    ], true)));
+    byId("weighted").textContent = `加权和 Σ αᵢVᵢ = ${formatVector(attention.weighted)}`;
+    byId("probabilities").replaceChildren(...VOCABULARY.map((token, index) => {
+      const item = document.createElement("li");
+      const word = document.createElement("span");
+      const bar = document.createElement("meter");
+      const amount = document.createElement("span");
+      word.textContent = token;
+      bar.value = distribution[index];
+      bar.setAttribute("aria-label", `词元 ${token} 的预测概率`);
+      amount.textContent = `${(100 * distribution[index]).toFixed(1)}%`;
+      item.append(word, bar, amount);
+      return item;
+    }));
+    byId("prediction-status").textContent = training
+      ? `第 ${current + 1} 位的训练目标是「${tokens[current + 1]}」。`
+      : `已接回 ${generated.length} 个词元${generated.length ? "：" + generated.join("、") : "。"}`;
+  }
+
+  for (const id of ["mode", "device"]) byId(id).addEventListener("change", () => {
+    generated = [];
+    render();
+  });
+  for (const id of ["target", "mask", "head"]) byId(id).addEventListener("change", render);
+  position.addEventListener("change", () => {
+    queryPosition = Number(position.value);
+    render();
+  });
+  byId("next-token").addEventListener("click", () => {
+    const tokens = [...promptTokens(device.value), ...generated];
+    const probabilities = nextDistribution(tokens, tokens.length - 1, true);
+    generated.push(VOCABULARY[probabilities.indexOf(Math.max(...probabilities))]);
+    render();
+  });
+  byId("replay").addEventListener("click", () => {
+    generated = [];
+    render();
+  });
+  render();
+</script>
+</html>

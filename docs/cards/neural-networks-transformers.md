@@ -18,7 +18,7 @@ labs: [lab-07-machine-learning, lab-08-language-model]
 figures: [17-neural-learning.svg, 18-convolution.svg, 20-rnn-asr.svg, 21-language-model-evolution.svg]
 related_cards: [17-machine-learning, 18-computer-vision, 20-speech-recognition, 21-llm, computer-architecture, multimodal-models]
 related_deep: [llm-deep-dive]
-related_visualizations: []
+related_visualizations: [perceptron-xor.html, causal-attention.html, rnn-music-transfer.html]
 last_reviewed: 2026-08-22
 ---
 
@@ -85,6 +85,7 @@ last_reviewed: 2026-08-22
 
 ## 主动学习与考核迁移
 
+- **课堂实验**：调节感知机边界，检查因果掩码，比较微调前后在留出集上的表现。[Slide17 三个交互案例](../course/slide17-interactions.md)
 - **手算**：给两个二维向量，计算缩放前的点积注意力分数并做归一化解释。
 - **比较**：图像边缘、语音帧序列和长文档分别需要哪种结构偏置？
 - **资源**：上下文长度翻倍时，标准全注意力的交互对数如何变化？这不等于哪些实际运行结论？

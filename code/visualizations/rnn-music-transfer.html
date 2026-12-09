@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旋律生成、预训练与微调 | CS0502</title>
+<style>
+  :root { color-scheme: light; color: #102440; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1160px; margin: auto; padding: 24px clamp(12px, 4vw, 44px); }
+  h1 { margin: 0; font-size: clamp(25px, 4vw, 39px); }
+  h2 { margin: 0 0 8px; font-size: 1.13rem; }
+  p { margin: 8px 0 14px; }
+  code { overflow-wrap: anywhere; }
+  .question { border-left: 4px solid #1b61a6; padding: 8px 12px; background: #e5f0fc; }
+  .layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  section { min-width: 0; padding: 16px; border: 1px solid #cbd8e7; border-radius: 10px; background: white; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 7px 12px; margin: 0 0 12px; }
+  label { display: grid; gap: 2px; }
+  button, select { font: inherit; min-height: 42px; border: 1px solid #8aa6c3; background: white; color: inherit; border-radius: 6px; padding: 4px 9px; }
+  button:not(:disabled) { cursor: pointer; }
+  button:disabled { color: #526273; background: #eef1f5; }
+  table { width: 100%; text-align: center; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .88rem; }
+  th, td { border-bottom: 1px solid #dce4ec; padding: 6px 3px; }
+  tbody th { text-align: left; font-weight: 500; }
+  .detail { color: #37516b; font-size: .93rem; }
+  .sequence { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; list-style: none; }
+  .sequence li { min-width: 31px; padding: 4px 7px; text-align: center; border: 1px solid #afc8df; border-radius: 4px; }
+  .sequence li[data-generated] { color: white; background: #154f83; border-color: #154f83; }
+  .distribution { padding: 0; list-style: none; }
+  .distribution li { display: grid; grid-template-columns: 20px minmax(40px, 1fr) 52px; gap: 8px; align-items: center; }
+  meter { width: 100%; }
+  details, footer { margin-top: 15px; }
+  summary { cursor: pointer; }
+  a { color: #175a91; }
+  [hidden] { display: none !important; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 440px) { section { padding: 9px; } }
+</style>
+<main>
+  <header>
+    <h1>让 RNN 续写旋律，再学一种新走法</h1>
+    <p>Slide17 P13–14、P20–22 · 下一音符预测（next-token prediction）、预训练（pretraining）和微调（fine-tuning）</p>
+  </header>
+  <p class="question">先预测：改用带跳音的目标旋律后，继续训练一个已学过音阶的模型，和让同样的模型从随机权重开始，用相同的目标样本更新相同次数，谁在没见过的旋律上损失更低？</p>
+  <div class="layout">
+    <section aria-labelledby="train-title">
+      <h2 id="train-title">训练两路，保留同一份测试集</h2>
+      <p>输入一串音符，每个位置之后的实际音符就是监督目标。例：<code>C D E → D E G</code> 来自同一串 <code>C D E G</code>。</p>
+      <p>每一步重复使用同一组参数，让当前音符和上一隐藏状态（hidden state）共同决定新的状态与下一音符分布。</p>
+      <div class="controls">
+        <button id="pretrain" type="button">在源旋律上预训练</button>
+        <button id="adapt" type="button" disabled>微调与从头训练</button>
+      </div>
+      <p id="training-status" role="status">当前是固定种子的随机初始化。表中交叉熵越小，模型分给真实下一音符的概率总体越高。</p>
+      <table aria-label="各模型版本的留出集表现">
+        <thead><tr><th rowspan="2" scope="col">模型</th><th colspan="2" scope="colgroup">源测试集</th><th colspan="2" scope="colgroup">目标测试集</th></tr>
+          <tr><th scope="col">交叉熵</th><th scope="col">命中率</th><th scope="col">交叉熵</th><th scope="col">命中率</th></tr></thead>
+        <tbody id="evaluation"></tbody>
+      </table>
+      <p class="detail">命中率按最高概率音符统计。评估时逐位读入真实前缀（teacher forcing）。右侧自由生成时，接回模型选出的音符。</p>
+      <details>
+        <summary>查看训练与测试旋律</summary>
+        <p class="detail">本页使用自编七音音符序列。各组完整旋律互不重复，共享局部音型。</p>
+        <dl id="datasets"></dl>
+      </details>
+    </section>
+    <section aria-labelledby="generate-title">
+      <h2 id="generate-title">追加预测，再听一遍</h2>
+      <div class="controls">
+        <label>生成所用模型 <select id="checkpoint"></select></label>
+        <label>初始前缀
+          <select id="primer"><option>C D E</option><option>D E F</option><option>E F G</option></select>
+        </label>
+        <label>选词方式
+          <select id="strategy">
+            <option value="greedy">Greedy · 取最大概率</option>
+            <option value="sample">Sampling · 按概率采样</option>
+          </select>
+        </label>
+      </div>
+      <ol id="sequence" class="sequence" aria-label="初始前缀与已生成音符"></ol>
+      <div class="controls">
+        <button id="next-note" type="button">追加一个音符</button>
+        <button id="restart" type="button">重置前缀</button>
+        <button id="listen" type="button">播放旋律</button>
+      </div>
+      <p id="generation-status" aria-live="polite"></p>
+      <ul class="distribution" id="distribution" aria-label="下一音符概率"></ul>
+      <details>
+        <summary>核对结果</summary>
+        <p>从头训练和微调共用目标训练集、更新次数、模型结构与初始随机种子。两条路径在进入目标训练时的权重来源不同。比较目标测试交叉熵，再看源测试集是否退步。</p>
+        <p>一次续写的听感受采样路径影响。用同一前缀和同一选词方式比较两个 checkpoint，再用独立测试集汇总逐词预测的表现。迁移结果取决于源与目标任务的关系。</p>
+      </details>
+    </section>
+  </div>
+  <footer class="detail">依据 MIT 6.S191 的 <a href="https://github.com/MITDeepLearning/introtodeeplearning/tree/master/lab1" target="_blank" rel="noopener">RNN 音乐生成 Lab 1</a>和 <a href="https://introtodeeplearning.com/2026/index.html#schedule" target="_blank" rel="noopener">模型微调 Lab 3</a>改编。浏览器实际训练一个微型 RNN，并对其全部权重做微调。</footer>
+</main>
+<script id="music-model">
+  const NOTES = ["C", "D", "E", "F", "G", "A", "B"];
+  const HIDDEN_SIZE = 8;
+  const NOTE_COUNT = NOTES.length;
+  const SOURCE_ROUNDS = 60;
+  const TARGET_ROUNDS = 16;
+  const DATA = {
+    sourceTrain: [
+      "C D E F G F E D C", "D E F G A G F E D", "E F G A B A G F E", "C D E F E D C",
+      "D E F G F E D", "E F G A G F E", "G A B A G F E D C", "C D E F G A B A G"
+    ],
+    sourceTest: ["D E F G A B A G F", "C D E F G A G F E D", "E F G A G F E D C"],
+    targetTrain: ["C D E G E D C", "D E F A F E D", "E F G B G F E", "C D E G F E D C"],
+    targetTest: ["D E F A G F E D", "E F G B A G F E", "C D E G E D E D C"]
+  };
+
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function encode(melody) {
+    return melody.split(" ").map(note => NOTES.indexOf(note));
+  }
+
+  function initialNetwork() {
+    const random = seededRandom(17);
+    const weights = length => Float64Array.from({ length }, () => (random() - 0.5) * 0.45);
+    return {
+      input: weights(HIDDEN_SIZE * NOTE_COUNT),
+      recurrent: weights(HIDDEN_SIZE * HIDDEN_SIZE),
+      hiddenBias: new Float64Array(HIDDEN_SIZE),
+      readout: weights(NOTE_COUNT * HIDDEN_SIZE),
+      outputBias: new Float64Array(NOTE_COUNT)
+    };
+  }
+
+  function softmax(scores) {
+    const maximum = Math.max(...scores);
+    const probabilities = scores.map(score => Math.exp(score - maximum));
+    const sum = probabilities.reduce((total, value) => total + value, 0);
+    return probabilities.map(probability => probability / sum);
+  }
+
+  function advance(network, note, previous) {
+    const hidden = new Float64Array(HIDDEN_SIZE);
+    for (let unit = 0; unit < HIDDEN_SIZE; unit += 1) {
+      let sum = network.hiddenBias[unit] + network.input[unit * NOTE_COUNT + note];
+      for (let other = 0; other < HIDDEN_SIZE; other += 1) {
+        sum += network.recurrent[unit * HIDDEN_SIZE + other] * previous[other];
+      }
+      hidden[unit] = Math.tanh(sum);
+    }
+    const scores = network.outputBias.map((bias, noteIndex) => {
+      let sum = bias;
+      for (let unit = 0; unit < HIDDEN_SIZE; unit += 1) sum += network.readout[noteIndex * HIDDEN_SIZE + unit] * hidden[unit];
+      return sum;
+    });
+    return { hidden, probabilities: softmax(scores) };
+  }
+
+  function learn(network, melody) {
+    const states = [{ hidden: new Float64Array(HIDDEN_SIZE) }];
+    for (const note of melody.slice(0, -1)) states.push(advance(network, note, states.at(-1).hidden));
+    const gradients = Object.fromEntries(
+      Object.entries(network).map(([key, values]) => [key, new Float64Array(values.length)])
+    );
+    let future = new Float64Array(HIDDEN_SIZE);
+
+    // Differentiate the next-note cross-entropy backwards through the shared recurrent cell.
+    for (let step = states.length - 1; step > 0; step -= 1) {
+      const { hidden, probabilities } = states[step];
+      const previous = states[step - 1].hidden;
+      const inputNote = melody[step - 1];
+      const actual = melody[step];
+      const hiddenGradient = future.slice();
+      for (let note = 0; note < NOTE_COUNT; note += 1) {
+        const residual = probabilities[note] - Number(note === actual);
+        gradients.outputBias[note] += residual;
+        for (let unit = 0; unit < HIDDEN_SIZE; unit += 1) {
+          const index = note * HIDDEN_SIZE + unit;
+          gradients.readout[index] += residual * hidden[unit];
+          hiddenGradient[unit] += residual * network.readout[index];
+        }
+      }
+      future = new Float64Array(HIDDEN_SIZE);
+      for (let unit = 0; unit < HIDDEN_SIZE; unit += 1) {
+        const derivative = hiddenGradient[unit] * (1 - hidden[unit] ** 2);
+        gradients.hiddenBias[unit] += derivative;
+        gradients.input[unit * NOTE_COUNT + inputNote] += derivative;
+        for (let other = 0; other < HIDDEN_SIZE; other += 1) {
+          const index = unit * HIDDEN_SIZE + other;
+          gradients.recurrent[index] += derivative * previous[other];
+          future[other] += derivative * network.recurrent[index];
+        }
+      }
+    }
+
+    const learningRate = 0.19 / (melody.length - 1);
+    for (const [key, weights] of Object.entries(network)) {
+      for (let index = 0; index < weights.length; index += 1) {
+        weights[index] -= learningRate * gradients[key][index];
+      }
+    }
+  }
+
+  function train(start, tunes, rounds) {
+    const network = Object.fromEntries(Object.entries(start).map(([key, weights]) => [key, weights.slice()]));
+    const sequences = tunes.map(encode);
+    for (let round = 0; round < rounds; round += 1) {
+      for (const melody of sequences) learn(network, melody);
+    }
+    return network;
+  }
+
+  function bestNote(probabilities) {
+    return probabilities.indexOf(Math.max(...probabilities));
+  }
+
+  function evaluate(network, tunes) {
+    let seen = 0, matches = 0, loss = 0;
+    for (const tune of tunes) {
+      const melody = encode(tune);
+      let hidden = new Float64Array(HIDDEN_SIZE);
+      for (let index = 0; index < melody.length - 1; index += 1) {
+        const step = advance(network, melody[index], hidden);
+        const actual = melody[index + 1];
+        hidden = step.hidden;
+        matches += Number(bestNote(step.probabilities) === actual);
+        loss -= Math.log(step.probabilities[actual]);
+        seen += 1;
+      }
+    }
+    return { loss: loss / seen, accuracy: matches / seen };
+  }
+
+  function nextNoteDistribution(network, context) {
+    let step = { hidden: new Float64Array(HIDDEN_SIZE) };
+    for (const note of context) step = advance(network, note, step.hidden);
+    return step.probabilities;
+  }
+
+  function sampleNote(probabilities, value) {
+    let remaining = value;
+    for (let note = 0; note < probabilities.length - 1; note += 1) {
+      remaining -= probabilities[note];
+      if (remaining < 0) return note;
+    }
+    return probabilities.length - 1;
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const checkpoints = { initial: { label: "随机初始化", network: initialNetwork() } };
+  const checkpoint = byId("checkpoint");
+  const primer = byId("primer");
+  const limit = 8;
+  let selected = "initial";
+  let generated = [];
+  let random = seededRandom(502);
+  let playing = false;
+
+  function renderEvaluation() {
+    byId("evaluation").replaceChildren(...Object.values(checkpoints).map(({ label, network }) => {
+      const row = document.createElement("tr");
+      const heading = document.createElement("th");
+      heading.scope = "row";
+      heading.textContent = label;
+      row.append(heading);
+      for (const split of [DATA.sourceTest, DATA.targetTest]) {
+        const report = evaluate(network, split);
+        row.insertCell().textContent = report.loss.toFixed(3);
+        row.insertCell().textContent = (100 * report.accuracy).toFixed(0) + "%";
+      }
+      return row;
+    }));
+    checkpoint.replaceChildren(...Object.entries(checkpoints).map(([id, { label }]) => new Option(label, id)));
+    checkpoint.value = selected;
+  }
+
+  function currentSequence() {
+    return [...encode(primer.value), ...generated];
+  }
+
+  function renderGeneration() {
+    const context = currentSequence();
+    const probabilities = nextNoteDistribution(checkpoints[selected].network, context);
+    byId("sequence").replaceChildren(...context.map((note, index) => {
+      const item = document.createElement("li");
+      item.textContent = NOTES[note];
+      if (index >= context.length - generated.length) item.dataset.generated = "";
+      return item;
+    }));
+    byId("distribution").replaceChildren(...NOTES.map((note, index) => {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      const bar = document.createElement("meter");
+      const percent = document.createElement("span");
+      name.textContent = note;
+      bar.value = probabilities[index];
+      bar.setAttribute("aria-label", `音符 ${note} 的概率`);
+      percent.textContent = (100 * probabilities[index]).toFixed(1) + "%";
+      item.append(name, bar, percent);
+      return item;
+    }));
+    byId("next-note").disabled = generated.length >= limit;
+    byId("generation-status").textContent = `已追加 ${generated.length} / ${limit} 个音符。当前前缀的最高概率候选为 ${NOTES[bestNote(probabilities)]}。`;
+  }
+
+  function resetGeneration() {
+    generated = [];
+    random = seededRandom(502);
+    renderGeneration();
+  }
+
+  byId("pretrain").addEventListener("click", () => {
+    const network = train(checkpoints.initial.network, DATA.sourceTrain, SOURCE_ROUNDS);
+    checkpoints.pretrained = { label: "源旋律预训练", network };
+    selected = "pretrained";
+    byId("pretrain").disabled = true;
+    byId("adapt").disabled = false;
+    byId("training-status").textContent = `预训练已完成。源训练集 ${DATA.sourceTrain.length} 条旋律，共 ${DATA.sourceTrain.length * SOURCE_ROUNDS} 次更新。`;
+    renderEvaluation();
+    resetGeneration();
+  });
+  byId("adapt").addEventListener("click", () => {
+    checkpoints.scratch = {
+      label: "目标，从头训练",
+      network: train(checkpoints.initial.network, DATA.targetTrain, TARGET_ROUNDS)
+    };
+    checkpoints.fineTuned = {
+      label: "目标，预训练后微调",
+      network: train(checkpoints.pretrained.network, DATA.targetTrain, TARGET_ROUNDS)
+    };
+    selected = "fineTuned";
+    byId("adapt").disabled = true;
+    byId("training-status").textContent = `两路各用 ${DATA.targetTrain.length} 条目标训练旋律，共更新 ${DATA.targetTrain.length * TARGET_ROUNDS} 次。比较同一列的两行结果。`;
+    renderEvaluation();
+    resetGeneration();
+  });
+  byId("next-note").addEventListener("click", () => {
+    const probabilities = nextNoteDistribution(checkpoints[selected].network, currentSequence());
+    const choice = byId("strategy").value === "greedy" ? bestNote(probabilities) : sampleNote(probabilities, random());
+    generated.push(choice);
+    renderGeneration();
+  });
+  checkpoint.addEventListener("change", () => {
+    selected = checkpoint.value;
+    resetGeneration();
+  });
+  primer.addEventListener("change", resetGeneration);
+  byId("strategy").addEventListener("change", resetGeneration);
+  byId("restart").addEventListener("click", resetGeneration);
+
+  byId("listen").addEventListener("click", async () => {
+    if (playing) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) {
+      byId("generation-status").textContent = "浏览器未提供音频合成。可直接按显示的音符读序列。";
+      return;
+    }
+    const melody = currentSequence();
+    playing = true;
+    byId("listen").disabled = true;
+    let audio;
+    function finish() {
+      playing = false;
+      byId("listen").disabled = false;
+      if (audio && audio.state !== "closed") audio.close().catch(() => {});
+    }
+    try {
+      audio = new Audio();
+      await audio.resume();
+      const start = audio.currentTime + 0.05;
+      const semitones = [0, 2, 4, 5, 7, 9, 11];
+      melody.forEach((note, index) => {
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        const time = start + index * 0.27;
+        oscillator.frequency.value = 261.6256 * 2 ** (semitones[note] / 12);
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(0.14, time + 0.018);
+        gain.gain.linearRampToValueAtTime(0, time + 0.24);
+        oscillator.connect(gain).connect(audio.destination);
+        if (index === melody.length - 1) oscillator.onended = finish;
+        oscillator.start(time);
+        oscillator.stop(time + 0.25);
+      });
+    } catch {
+      finish();
+      byId("generation-status").textContent = "当前无法播放音频。可直接按显示的音符读序列。";
+    }
+  });
+
+  const labels = ["源训练", "源测试", "目标训练", "目标测试"];
+  Object.values(DATA).forEach((tunes, index) => {
+    const title = document.createElement("dt");
+    const content = document.createElement("dd");
+    title.textContent = `${labels[index]}（${tunes.length} 条）`;
+    content.textContent = tunes.join(" ｜ ");
+    byId("datasets").append(title, content);
+  });
+  renderEvaluation();
+  renderGeneration();
+</script>
+</html>

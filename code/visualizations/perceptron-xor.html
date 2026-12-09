@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>感知机与 XOR | CS0502</title>
+<style>
+  :root { color-scheme: light; color: #102440; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: auto; padding: 24px clamp(12px, 4vw, 44px); }
+  h1 { margin: 0; font-size: clamp(25px, 4vw, 39px); }
+  h2 { font-size: 1.13rem; margin: 0 0 8px; }
+  p { margin: 8px 0 14px; }
+  .question { border-left: 4px solid #1b61a6; padding: 8px 12px; background: #e5f0fc; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  section { min-width: 0; padding: 16px; border: 1px solid #cbd8e7; border-radius: 10px; background: white; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 12px; }
+  button, select { font: inherit; min-height: 42px; border: 1px solid #8aa6c3; background: white; color: inherit; border-radius: 6px; padding: 4px 9px; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: #174e80; border-color: #174e80; color: white; }
+  .sliders { display: grid; gap: 8px; }
+  .sliders label { display: grid; grid-template-columns: minmax(0, 1fr) 54px; column-gap: 8px; }
+  input[type="range"] { grid-column: 1 / -1; width: 100%; min-height: 30px; margin: 0; accent-color: #175a91; }
+  output { justify-self: end; font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; aspect-ratio: 4/3; }
+  table { width: 100%; text-align: center; border-collapse: collapse; font-size: .91rem; }
+  th, td { border-bottom: 1px solid #dce4ec; padding: 5px 3px; }
+  tr[data-error="true"] { background: #ffe9dc; }
+  .detail { color: #37516b; font-size: .93rem; }
+  details, footer { margin-top: 15px; }
+  summary { cursor: pointer; }
+  a { color: #175a91; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <header>
+    <h1>一条直线能分开 XOR 吗？</h1>
+    <p>Slide17 P03–08 · 感知机（perceptron）和非线性激活（nonlinear activation）</p>
+  </header>
+  <p class="question">先预测：用一条线把 OR 分成两类。保持同一条线改成 XOR（异或）后，哪些点分错？增加一层但去掉激活函数，能解决问题吗？</p>
+  <div class="layout">
+    <section aria-labelledby="plot-title">
+      <h2 id="plot-title">输入空间里的决策边界（decision boundary）</h2>
+      <canvas id="plot" role="img" aria-label="二维输入 x₁ 与 x₂ 的分类区域。四个数据点的详细分类列在结果表里。"></canvas>
+      <p class="detail" id="region-legend">蓝色区域预测 1，灰色预测 0。圆形表示目标 0，方形表示目标 1。</p>
+      <p id="score" role="status"></p>
+    </section>
+    <section aria-labelledby="controls-title">
+      <h2 id="controls-title">调整参数并检查真值表</h2>
+      <div class="controls">
+        <label>目标逻辑
+          <select id="task">
+            <option value="OR">OR（或）</option>
+            <option value="AND">AND（与）</option>
+            <option value="XOR">XOR（异或）</option>
+          </select>
+        </label>
+        <label>模型
+          <select id="model">
+            <option value="single">单感知机</option>
+            <option value="identity">两层仿射，无非线性</option>
+            <option value="relu">两层，带 ReLU</option>
+          </select>
+        </label>
+      </div>
+      <div id="parameters">
+        <div class="controls" role="group" aria-label="截距写法">
+          <button type="button" id="bias-mode" aria-pressed="true">偏置 bias</button>
+          <button type="button" id="threshold-mode" aria-pressed="false">阈值 threshold</button>
+        </div>
+        <div class="sliders">
+          <label><span>权重 w₁</span><output id="first-value" for="first">1</output>
+            <input type="range" min="-3" max="3" step=".25" value="1" id="first"></label>
+          <label><span>权重 w₂</span><output id="second-value" for="second">1</output>
+            <input type="range" min="-3" max="3" step=".25" value="1" id="second"></label>
+          <label><span id="offset-label">偏置 b</span><output id="offset-value" for="offset">-0.5</output>
+            <input type="range" min="-4" max="4" step=".25" value="-.5" id="offset" aria-labelledby="offset-label"></label>
+        </div>
+      </div>
+      <p id="equation"></p>
+      <table>
+        <thead><tr><th scope="col">(x₁, x₂)</th><th scope="col">目标</th><th scope="col" id="hidden-title" hidden>(h₁, h₂)</th><th scope="col">分数 z</th><th scope="col">预测</th><th scope="col">核对</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
+  </div>
+  <details>
+    <summary>核对推理</summary>
+    <p>OR 可以用 w₁ = w₂ = 1、b = −0.5 分开。换成 AND，保持权重，将 b 调到 −1.5。XOR 的两类在两条对角线上，每类两点的中点都在 (0.5, 0.5)，同一条直线无法让它们落在不同侧。</p>
+    <p>当隐藏层使用恒等函数，h₁ = x₁ − x₂、h₂ = x₂ − x₁，二者相加恒为零。改用 ReLU（取 0 和输入中的较大值）得到 h₁ + h₂ = |x₁ − x₂|，分数 z = h₁ + h₂ − 0.5，以 z ≥ 0 判为 1。试着用 (1, 0) 和 (1, 1) 各验算一次。</p>
+    <p>阈值写成 w₁x₁ + w₂x₂ ≥ T 时，b = −T。切换写法，边界和预测应保持一致。</p>
+  </details>
+  <footer class="detail">内容改编自 <a href="https://www.cs.cmu.edu/~dst/NeuronSandbox/instructions.html" target="_blank" rel="noopener">CMU Neuron Sandbox 的参数与边界练习</a>。两层网络的参数由教学例子给定。</footer>
+</main>
+<script id="perceptron-model">
+  const INPUTS = [[0, 0], [0, 1], [1, 0], [1, 1]];
+  const TARGETS = { OR: [0, 1, 1, 1], AND: [0, 0, 0, 1], XOR: [0, 1, 1, 0] };
+
+  function neuron(x, y, architecture, settings) {
+    if (architecture === "single") {
+      return { score: settings.first * x + settings.second * y + settings.bias };
+    }
+    const differences = [x - y, y - x];
+    const hidden = architecture === "relu" ? differences.map(value => Math.max(0, value)) : differences;
+    return { hidden, score: hidden[0] + hidden[1] - 0.5 };
+  }
+
+  function classify(score) {
+    return Number(score >= 0);
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const plot = byId("plot");
+  const task = byId("task");
+  const model = byId("model");
+  let showThreshold = false;
+
+  function currentSettings() {
+    const offset = Number(byId("offset").value);
+    return {
+      first: Number(byId("first").value),
+      second: Number(byId("second").value),
+      bias: showThreshold ? -offset : offset
+    };
+  }
+
+  function draw(settings, target) {
+    const width = plot.clientWidth;
+    const height = plot.clientHeight;
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio || 1;
+    plot.width = width * scale;
+    plot.height = height * scale;
+    const ctx = plot.getContext("2d");
+    const low = -0.32, high = 1.32;
+    const left = 38, right = width - 17, top = 16, bottom = height - 35;
+    const xPos = value => left + (value - low) / (high - low) * (right - left);
+    const yPos = value => bottom - (value - low) / (high - low) * (bottom - top);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#ecf1f6";
+    ctx.fillRect(left, top, right - left, bottom - top);
+
+    function paintPositiveRegion(parameters) {
+      const corners = [[low, low], [high, low], [high, high], [low, high]];
+      const vertices = [];
+      const boundary = [];
+      corners.forEach(([x, y], index) => {
+        const [nextX, nextY] = corners[(index + 1) % corners.length];
+        const { score } = neuron(x, y, "single", parameters);
+        const nextScore = neuron(nextX, nextY, "single", parameters).score;
+        if (classify(score)) vertices.push([x, y]);
+        if (classify(score) !== classify(nextScore)) {
+          const fraction = score / (score - nextScore);
+          const crossing = [x + fraction * (nextX - x), y + fraction * (nextY - y)];
+          vertices.push(crossing);
+          boundary.push(crossing);
+        }
+      });
+      if (vertices.length) {
+        ctx.beginPath();
+        ctx.moveTo(xPos(vertices[0][0]), yPos(vertices[0][1]));
+        for (const [x, y] of vertices.slice(1)) ctx.lineTo(xPos(x), yPos(y));
+        ctx.closePath();
+        ctx.fillStyle = "#cce5ff";
+        ctx.fill();
+      }
+      if (boundary.length === 2) {
+        ctx.strokeStyle = "#2368a6";
+        ctx.beginPath();
+        ctx.moveTo(xPos(boundary[0][0]), yPos(boundary[0][1]));
+        ctx.lineTo(xPos(boundary[1][0]), yPos(boundary[1][1]));
+        ctx.stroke();
+      }
+    }
+
+    if (model.value === "single") paintPositiveRegion(settings);
+    if (model.value === "relu") {
+      // ReLU(x₁−x₂) + ReLU(x₂−x₁) ≥ 0.5 describes two half-planes.
+      paintPositiveRegion({ first: 1, second: -1, bias: -0.5 });
+      paintPositiveRegion({ first: -1, second: 1, bias: -0.5 });
+    }
+
+    ctx.strokeStyle = "#597590";
+    ctx.strokeRect(left, top, right - left, bottom - top);
+    ctx.font = "14px system-ui";
+    ctx.fillStyle = "#173451";
+    ctx.textAlign = "center";
+    for (const value of [0, 1]) {
+      ctx.fillText(value, xPos(value), bottom + 17);
+      ctx.fillText(value, left - 12, yPos(value) + 5);
+    }
+    ctx.fillText("x₁", (left + right) / 2, height - 2);
+    ctx.fillText("x₂", 12, 20);
+
+    INPUTS.forEach(([x, y], index) => {
+      const cx = xPos(x);
+      const cy = yPos(y);
+      const wrong = classify(neuron(x, y, model.value, settings).score) !== target[index];
+      ctx.fillStyle = wrong ? "#b45119" : "#163f68";
+      ctx.beginPath();
+      if (target[index]) ctx.rect(cx - 8, cy - 8, 16, 16);
+      else ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(wrong ? "错" : "对", cx, cy - 14);
+    });
+  }
+
+  function render() {
+    const settings = currentSettings();
+    const target = TARGETS[task.value];
+    const single = model.value === "single";
+    byId("parameters").hidden = !single;
+    byId("hidden-title").hidden = single;
+    byId("offset-label").textContent = showThreshold ? "阈值 T" : "偏置 b";
+    for (const key of ["first", "second", "offset"]) byId(key + "-value").value = Number(byId(key).value);
+    const fixedFormula = model.value === "relu" ? "h₁、h₂ 对两个差值分别取 ReLU" : "h₁ = x₁ − x₂，h₂ = x₂ − x₁";
+    const weightedInput = `${settings.first} × x₁ + ${settings.second} × x₂`;
+    const singleFormula = showThreshold
+      ? `${weightedInput} ≥ ${-settings.bias} 时输出 1。`
+      : `分数 z = ${weightedInput} + (${settings.bias})，z ≥ 0 时输出 1。`;
+    byId("equation").textContent = single ? singleFormula : fixedFormula + "。输出分数 z = h₁ + h₂ − 0.5。";
+
+    let matches = 0;
+    byId("results").replaceChildren(...INPUTS.map(([x, y], index) => {
+      const result = neuron(x, y, model.value, settings);
+      const predicted = classify(result.score);
+      const correct = predicted === target[index];
+      matches += Number(correct);
+      const values = [`(${x}, ${y})`, target[index]];
+      if (result.hidden) values.push(`(${result.hidden.join(", ")})`);
+      values.push(result.score, predicted, correct ? "正确" : "分错");
+      const row = document.createElement("tr");
+      row.dataset.error = String(!correct);
+      for (const value of values) {
+        row.insertCell().textContent = value;
+      }
+      return row;
+    }));
+    byId("score").textContent = `${task.value}：当前分对 ${matches} / 4 个点。`;
+    draw(settings, target);
+  }
+
+  function useThreshold(next) {
+    if (showThreshold !== next) byId("offset").value = -Number(byId("offset").value);
+    showThreshold = next;
+    byId("bias-mode").setAttribute("aria-pressed", String(!next));
+    byId("threshold-mode").setAttribute("aria-pressed", String(next));
+    render();
+  }
+
+  ["task", "model", "first", "second", "offset"].forEach(id => byId(id).addEventListener("input", render));
+  byId("bias-mode").addEventListener("click", () => useThreshold(false));
+  byId("threshold-mode").addEventListener("click", () => useThreshold(true));
+  new ResizeObserver(() => draw(currentSettings(), TARGETS[task.value])).observe(plot);
+  render();
+</script>
+</html>
