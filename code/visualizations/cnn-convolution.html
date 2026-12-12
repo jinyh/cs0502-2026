@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一层卷积怎样扫描彩色图像 | CS0502</title>
+<style>
+  :root { color-scheme: light; color: #14283e; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1200px; margin: auto; padding: 26px clamp(12px, 4vw, 44px); }
+  h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); }
+  h2 { margin: 0 0 9px; font-size: 1.12rem; }
+  h3 { margin: 0 0 6px; font-size: .91rem; }
+  p { margin: 8px 0; }
+  .question { margin: 16px 0; padding: 10px 14px; border-left: 4px solid #1b61a6; background: #e5f0fc; }
+  .controls { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: end; margin: 0 0 12px; }
+  label { font-size: .94rem; }
+  label select { display: block; margin-top: 3px; }
+  button, select { font: inherit; color: inherit; border: 1px solid #839bb5; border-radius: 6px; background: #fff; padding: 5px 9px; min-height: 40px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; color: #566d82; opacity: .66; }
+  button[aria-pressed="true"], .primary { background: #17578c; color: white; border-color: #17578c; }
+  button:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #9a4d15; outline-offset: 2px; }
+  .metrics, .layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .metrics { margin: 0 0 12px; }
+  .metrics > div { background: #e6f0fa; padding: 9px 13px; border-radius: 7px; }
+  .metrics strong { display: block; color: #154f81; font-size: clamp(1.24rem, 3vw, 1.65rem); font-variant-numeric: tabular-nums; }
+  .layout { align-items: start; }
+  section { min-width: 0; padding: clamp(10px, 2vw, 18px); border: 1px solid #c8d6e5; border-radius: 10px; background: white; }
+  #scan { container-type: inline-size; }
+  .maps, .terms { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .terms { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0; }
+  .matrix { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 2px; }
+  .cell { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; aspect-ratio: 1; border: 1px solid transparent; border-radius: 3px; font: 600 clamp(.59rem, 1.4vw, .93rem)/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; background: #e8f0f8; }
+  .cell[data-padding] { background: #f7efe2; color: #644819; }
+  .cell[data-window] { border-color: #2e72a3; }
+  .cell[data-corner] { background: #17578c; color: white; }
+  .matrix[data-dense] .cell { font-size: .6rem; }
+  .terms .cell { aspect-ratio: 1.3; }
+  .hint { color: #39546d; font-size: .91rem; }
+  #result { padding: 8px 10px; background: #e6f0fa; font-weight: 600; font-variant-numeric: tabular-nums; }
+  details, footer { margin-top: 14px; }
+  summary { cursor: pointer; }
+  a { color: #17578c; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .maps, .terms { max-width: 570px; } }
+  @container (max-width: 500px) { .maps[data-dense] { grid-template-columns: 1fr; max-width: 360px; } }
+  @media (max-width: 380px) { .maps, .terms, .metrics { gap: 6px; } .cell { font-size: .57rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>卷积核移到下一格，参数会变吗？</h1>
+    <p>计算机视觉 · 卷积神经网络（convolutional neural network，CNN）</p>
+  </header>
+  <p class="question"><strong>先预测</strong>　同一个 7×7×3 输入和 6 个 3×3 卷积核。切换「课堂配置 B」后，输出多大？含偏置（bias）的参数量会变吗？</p>
+  <div class="controls">
+    <button type="button" id="preset-a" aria-pressed="true">课堂配置 A</button>
+    <button type="button" id="preset-b" aria-pressed="false">课堂配置 B</button>
+    <label>核宽和高
+      <select id="kernel-size">
+        <option value="1">1×1</option>
+        <option value="3" selected>3×3</option>
+        <option value="5">5×5</option>
+      </select>
+    </label>
+    <label>步幅 s
+      <select id="stride">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      </select>
+    </label>
+    <label>每边零填充 p
+      <select id="padding">
+        <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+      </select>
+    </label>
+    <label>卷积核个数
+      <select id="filters">
+        <option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6" selected>6</option>
+      </select>
+    </label>
+  </div>
+  <div class="metrics" role="status">
+    <div>输出高 × 宽 × 通道<strong id="shape"></strong><span class="hint" id="shape-formula"></span></div>
+    <div>可训练参数（含偏置）<strong id="parameter-count"></strong><span class="hint" id="parameter-formula"></span></div>
+  </div>
+
+  <div class="layout">
+    <section id="scan" aria-labelledby="scan-title">
+      <h2 id="scan-title">扫同一张图，看看窗口停在哪里</h2>
+      <div class="controls">
+        <label>观察输入通道
+          <select id="channel">
+            <option value="0">R · 红</option><option value="1">G · 绿</option><option value="2">B · 蓝</option>
+          </select>
+        </label>
+        <label>观察输出特征图
+          <select id="filter"></select>
+        </label>
+        <button id="next" type="button">下一个窗口</button>
+      </div>
+      <div class="maps" id="maps">
+        <div><h3 id="input-label"></h3><div class="matrix" id="input" role="img"></div></div>
+        <div><h3 id="output-label"></h3><div class="matrix" id="output" role="group" aria-label="输出特征图，方向键可移动窗口"></div></div>
+      </div>
+      <p class="hint" id="starts"></p>
+      <p class="hint" id="coordinates"></p>
+    </section>
+    <section aria-labelledby="trace-title">
+      <h2 id="trace-title">一个输出格，要用到全部三个通道</h2>
+      <p class="hint" id="trace-position"></p>
+      <div class="terms">
+        <div><h3>局部输入</h3><div class="matrix" id="patch" role="img"></div></div>
+        <div><h3>该通道的权重</h3><div class="matrix" id="weights" role="img"></div></div>
+        <div><h3>逐格乘积</h3><div class="matrix" id="products" role="img"></div></div>
+      </div>
+      <p id="result"></p>
+      <p class="hint">移动同一张特征图里的位置，输入窗口变了，同一个核的权重和偏置在各位置共用。换一张特征图，就选用了另一组权重和偏置。</p>
+    </section>
+  </div>
+
+  <details>
+    <summary>核对两组配置和向下取整</summary>
+    <p>A 的步幅为 1、每边填充 0，输出 5×5×6。B 的步幅为 2、每边填充 1，输出 4×4×6。两组配置各自接同一个输入，都有 6 × (3×3×3 + 1) = 168 个参数。</p>
+    <p>在 A 中只把步幅改为 3，查看沿每轴第 1、4 格两个起点。下一个候选窗口从第 7 格开始，无法完整放入。公式对除法结果向下取整。</p>
+    <p>本例演示标准卷积层的前向乘加，核与偏置采用固定的教学数值。实际卷积神经网络通过训练学习这些值。</p>
+  </details>
+  <footer class="hint">教学参考 <a href="https://cs231n.github.io/convolutional-networks/#conv" target="_blank" rel="noopener">Stanford CS231n 卷积层与参数共享</a> · <a href="https://poloclub.github.io/cnn-explainer/" target="_blank" rel="noopener">Georgia Tech / Oregon State CNN Explainer</a></footer>
+</main>
+<script id="cnn-model">
+  const IMAGE_SIZE = 7;
+  const CHANNELS = ["R", "G", "B"];
+  const CONFIG_A = {size: 3, stride: 1, padding: 0, filters: 6};
+  const CONFIG_B = {size: 3, stride: 2, padding: 1, filters: 6};
+
+  function layerShape({size, stride, padding, filters}) {
+    const padded = IMAGE_SIZE + 2 * padding;
+    const output = Math.floor((padded - size) / stride) + 1;
+    const starts = Array.from({length: output}, (_, index) => index * stride);
+    const weightsPerFilter = size * size * CHANNELS.length;
+    return {padded, output, starts, weightsPerFilter, parameters: (weightsPerFilter + 1) * filters};
+  }
+
+  function inputValue(channel, row, col, padding) {
+    const y = row - padding, x = col - padding;
+    if (y < 0 || x < 0 || y >= IMAGE_SIZE || x >= IMAGE_SIZE) return 0;
+    return [x + 1, y + 1, (x + y) % 2 ? 3 : 1][channel];
+  }
+
+  function cnnWindow(config, filter, row, col) {
+    const channels = CHANNELS.map((_, channel) => {
+      const input = [], weights = [], products = [];
+      for (let y = 0; y < config.size; y++) {
+        for (let x = 0; x < config.size; x++) {
+          const pixel = inputValue(channel, row * config.stride + y, col * config.stride + x, config.padding);
+          const weight = (2 * y + 3 * x + channel + 2 * filter) % 7 - 3;
+          input.push(pixel);
+          weights.push(weight);
+          products.push(pixel * weight);
+        }
+      }
+      return {input, weights, products, sum: products.reduce((total, value) => total + value, 0)};
+    });
+    const bias = filter - 2;
+    return {channels, bias, value: channels.reduce((total, channel) => total + channel.sum, bias)};
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const controls = {size: byId("kernel-size"), stride: byId("stride"), padding: byId("padding"), filters: byId("filters")};
+  const filterInput = byId("filter");
+  const channelInput = byId("channel");
+  const outputMap = byId("output");
+  const fmt = value => String(value).replace("-", "−");
+  let point = {row: 0, col: 0};
+
+  function currentConfig() {
+    return Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, Number(control.value)]));
+  }
+
+  function grid(element, size, values, decorate = () => {}) {
+    element.style.setProperty("--size", size);
+    element.toggleAttribute("data-dense", size >= 8);
+    element.replaceChildren(...values.map((value, index) => {
+      const cell = document.createElement(element === outputMap ? "button" : "span");
+      cell.className = "cell";
+      cell.textContent = fmt(value);
+      decorate(cell, index);
+      return cell;
+    }));
+    if (element !== outputMap) {
+      const rows = Array.from({length: size}, (_, row) => values.slice(row * size, (row + 1) * size).map(fmt).join("、"));
+      element.setAttribute("aria-label", rows.join("；"));
+    }
+  }
+
+  function selectPoint(row, col, focus = false) {
+    point = {row, col};
+    render();
+    if (focus) outputMap.querySelector("[aria-pressed='true']").focus();
+  }
+
+  function resizeFilterList(filters) {
+    if (filterInput.options.length === filters) return;
+    const selection = Number(filterInput.value);
+    filterInput.replaceChildren(...Array.from({length: filters}, (_, index) =>
+      new Option(`核 ${index + 1}`, index)));
+    filterInput.value = Math.min(selection, filters - 1);
+  }
+
+  function render() {
+    const config = currentConfig();
+    const {size, stride, padding, filters} = config;
+    const {padded, output, starts, weightsPerFilter, parameters} = layerShape(config);
+    byId("maps").toggleAttribute("data-dense", output >= 7);
+    const {row, col} = point;
+    resizeFilterList(filters);
+    const filter = Number(filterInput.value), channel = Number(channelInput.value);
+    const trace = cnnWindow(config, filter, row, col);
+    byId("preset-a").setAttribute("aria-pressed", Object.keys(controls).every(key => config[key] === CONFIG_A[key]));
+    byId("preset-b").setAttribute("aria-pressed", Object.keys(controls).every(key => config[key] === CONFIG_B[key]));
+
+    byId("shape").textContent = `${output}×${output}×${filters}`;
+    byId("shape-formula").textContent = `高、宽各 ⌊(7 + 2×${padding} − ${size}) ÷ ${stride}⌋ + 1 = ${output}`;
+    byId("parameter-count").textContent = `${parameters} 个`;
+    byId("parameter-formula").textContent = `${filters} × (${size}×${size}×3 + 1) · 每核 ${weightsPerFilter} 个权重 + 1 个偏置`;
+
+    const top = starts[row], left = starts[col];
+    const input = Array.from({length: padded * padded}, (_, index) =>
+      inputValue(channel, Math.floor(index / padded), index % padded, padding));
+    grid(byId("input"), padded, input, (cell, index) => {
+      const y = Math.floor(index / padded), x = index % padded;
+      if (input[index] === 0) cell.dataset.padding = "";
+      if (y >= top && y < top + size && x >= left && x < left + size) cell.dataset.window = "";
+      if (y === top && x === left) cell.dataset.corner = "";
+    });
+    const activations = Array.from({length: output * output}, (_, index) =>
+      cnnWindow(config, filter, Math.floor(index / output), index % output).value);
+    grid(outputMap, output, activations, (cell, index) => {
+      const y = Math.floor(index / output), x = index % output;
+      const chosen = y === row && x === col;
+      cell.type = "button";
+      cell.tabIndex = chosen ? 0 : -1;
+      cell.setAttribute("aria-pressed", chosen);
+      cell.setAttribute("aria-label", `第 ${y + 1} 行第 ${x + 1} 列，${fmt(activations[index])}`);
+      cell.addEventListener("click", () => selectPoint(y, x, true));
+      cell.addEventListener("keydown", event => {
+        const offsets = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
+        const offset = offsets[event.key];
+        if (!offset) return;
+        event.preventDefault();
+        selectPoint(Math.max(0, Math.min(output - 1, y + offset[0])),
+          Math.max(0, Math.min(output - 1, x + offset[1])), true);
+      });
+    });
+    byId("input-label").textContent = `${CHANNELS[channel]} 通道 · ${padded}×${padded}`;
+    byId("output-label").textContent = `核 ${filter + 1} 的特征图 · ${output}×${output}`;
+    byId("next").disabled = row === output - 1 && col === output - 1;
+    const excluded = output * stride + 1;
+    byId("starts").textContent = `沿每轴的窗口起点：${starts.map(value => value + 1).join("、")}。下一起点 ${excluded} 需要延伸到第 ${excluded + size - 1} 格，超过 ${padded} 格。`;
+    byId("coordinates").textContent = `蓝框对应输出 (${row + 1}, ${col + 1})，窗口左上角为 (${top + 1}, ${left + 1})。${padding ? "米色 0 是边界补入的值。" : ""}`;
+    byId("trace-position").textContent = `核 ${filter + 1} · 当前展示 ${CHANNELS[channel]} 通道的乘加。用左侧通道选择查看其余两份权重。`;
+    const detail = trace.channels[channel];
+    grid(byId("patch"), size, detail.input);
+    grid(byId("weights"), size, detail.weights);
+    grid(byId("products"), size, detail.products);
+    const sums = trace.channels.map(({sum}, index) => `${CHANNELS[index]}(${fmt(sum)})`);
+    byId("result").textContent = `${sums.join(" + ")} + 偏置(${fmt(trace.bias)}) = ${fmt(trace.value)}`;
+  }
+
+  function usePreset(preset) {
+    for (const [key, control] of Object.entries(controls)) control.value = preset[key];
+    selectPoint(0, 0);
+  }
+
+  for (const control of Object.values(controls)) control.addEventListener("change", () => selectPoint(0, 0));
+  for (const control of [filterInput, channelInput]) control.addEventListener("change", render);
+  byId("preset-a").addEventListener("click", () => usePreset(CONFIG_A));
+  byId("preset-b").addEventListener("click", () => usePreset(CONFIG_B));
+  byId("next").addEventListener("click", () => {
+    const {output} = layerShape(currentConfig());
+    const next = point.row * output + point.col + 1;
+    selectPoint(Math.floor(next / output), next % output);
+  });
+  render();
+</script>
+</body>
+</html>

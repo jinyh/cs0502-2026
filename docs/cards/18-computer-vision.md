@@ -16,7 +16,7 @@ labs: []
 figures: [18-convolution.svg]
 related_cards: [neural-networks-transformers, multimodal-models, ml-evaluation, 15-data-visualization, 17-machine-learning]
 related_deep: [llm-deep-dive]
-related_visualizations: []
+related_visualizations: [image-filtering.html, cnn-convolution.html]
 last_reviewed: 2026-08-21
 ---
 
@@ -63,6 +63,8 @@ last_reviewed: 2026-08-21
 - 在同一设备数据上高准确率不保证跨设备有效。
 
 ## 主动学习与考核迁移
+
+[计算机视觉课堂案例](../course/slide18-interactions.md)配套演示箱式平均、Sobel 边缘响应与卷积层输出计算。
 
 1. 手算 $2\times2$ 卷积核在一个 $3\times3$ 图像上的四个输出。
 2. 判断道路车辆计数需要分类、检测、分割还是跟踪。

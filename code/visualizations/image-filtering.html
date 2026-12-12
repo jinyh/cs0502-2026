@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从邻域到边缘 | CS0502</title>
+<style>
+  :root { color-scheme: light; color: #14283e; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1200px; margin: auto; padding: 26px clamp(12px, 4vw, 44px); }
+  h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); }
+  h2 { margin: 0 0 9px; font-size: 1.12rem; }
+  h3 { margin: 0 0 6px; font-size: .91rem; }
+  p { margin: 8px 0; }
+  .question { margin: 16px 0; padding: 10px 14px; border-left: 4px solid #1b61a6; background: #e5f0fc; }
+  .controls { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: end; margin: 0 0 14px; }
+  label { font-size: .94rem; }
+  label select { display: block; margin-top: 3px; }
+  button, select { font: inherit; color: inherit; border: 1px solid #839bb5; border-radius: 6px; background: #fff; padding: 5px 9px; min-height: 40px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; color: #566d82; opacity: .66; }
+  button:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #9a4d15; outline-offset: 2px; }
+  .primary { background: #17578c; color: white; border-color: #17578c; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 15px; align-items: start; }
+  section { min-width: 0; padding: clamp(10px, 2vw, 18px); border: 1px solid #c8d6e5; border-radius: 10px; background: white; }
+  .maps { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .matrix { display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 2px; }
+  .cell { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; aspect-ratio: 1; border: 1px solid transparent; border-radius: 3px; font: 600 clamp(.59rem, 1.4vw, .93rem)/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .cell[data-window] { border-color: #3582b3; }
+  .cell[data-current] { border: 2px solid #154f81; background: #154f81 !important; color: white !important; }
+  .cell[data-active] { box-shadow: inset 0 0 0 2px #a64b08; }
+  .terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 12px 0; }
+  .terms .cell { aspect-ratio: 1.26; background: #eaf0f6; }
+  .trace-result { min-block-size: 2.4em; font-variant-numeric: tabular-nums; }
+  .hint { color: #39546d; font-size: .91rem; }
+  details, footer { margin-top: 14px; }
+  summary { cursor: pointer; }
+  a { color: #17578c; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .maps, .terms { max-width: 570px; } }
+  @media (max-width: 380px) { .maps, .terms { gap: 6px; } .cell { font-size: .58rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>同一块像素，怎样得到平滑值和边缘？</h1>
+    <p>计算机视觉 · 图像滤波（image filtering）</p>
+  </header>
+  <p class="question"><strong>先预测</strong>　用 3×3 箱式核求一个平均值。换成 Sobel X 后，右侧更亮会得到正值还是负值？</p>
+  <div class="controls">
+    <label>输入图案
+      <select id="pattern">
+        <option value="lecture">课堂算例</option>
+        <option value="vertical">竖直边缘</option>
+        <option value="horizontal">水平边缘</option>
+        <option value="noisy">竖直边缘 + 亮噪点</option>
+      </select>
+    </label>
+    <label>滤波核
+      <select id="kernel">
+        <option value="box">箱式平均</option>
+        <option value="gx">Sobel X · 左右变化</option>
+        <option value="gy">Sobel Y · 上下变化</option>
+      </select>
+    </label>
+    <label id="absolute-control" hidden><input id="absolute" type="checkbox"> 显示绝对值</label>
+  </div>
+
+  <div class="layout">
+    <section aria-labelledby="map-title">
+      <h2 id="map-title">移动窗口，观察整张响应图</h2>
+      <div class="maps">
+        <div>
+          <h3>输入灰度 · 7×7</h3>
+          <div class="matrix" id="image" role="img"></div>
+        </div>
+        <div>
+          <h3>滤波响应 · 5×5</h3>
+          <div class="matrix" id="response" role="group" aria-label="滤波响应图，方向键可移动窗口"></div>
+        </div>
+      </div>
+      <p class="hint" id="map-hint"></p>
+      <p class="hint">点击输出格或按方向键移动窗口。蓝框标出对应的输入邻域。边界保留完整窗口，输出为 5×5。</p>
+    </section>
+    <section aria-labelledby="trace-title">
+      <h2 id="trace-title">追踪一个输出格</h2>
+      <p id="position" class="hint"></p>
+      <div class="terms">
+        <div><h3>邻域像素</h3><div class="matrix" id="patch" role="img"></div></div>
+        <div><h3 id="kernel-title">核权重</h3><div class="matrix" id="weights" role="img"></div></div>
+        <div><h3>逐格乘积</h3><div class="matrix" id="products" role="img"></div></div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="step" type="button">下一项乘加</button>
+        <button id="reveal" type="button">核对结果</button>
+        <button id="reset" type="button">重新推导</button>
+      </div>
+      <p class="trace-result" id="sum" role="status"></p>
+    </section>
+  </div>
+
+  <details>
+    <summary>解释平滑和边缘响应</summary>
+    <p>箱式核的权重总和为 1。实现时先加九个像素值，再除以 9。Sobel 核的权重和为 0，所以常亮邻域的响应为 0。</p>
+    <p>Sobel X 比较左右，竖直边缘通常响应更强。Sobel Y 比较上下，水平边缘通常响应更强。本页按课堂给定的核从左上到右下逐格相乘，核不翻转，这个运算叫互相关（cross-correlation）。显示绝对值时只改变响应图的呈现。</p>
+  </details>
+  <footer class="hint">教学参考 <a href="https://personal.us.es/amirabella/teaching/local_image_transformations.html" target="_blank" rel="noopener">塞维利亚大学局部图像变换演示</a> · <a href="https://people.csail.mit.edu/fredo/comp-photo-book/03-basic-image-processing-and-isp-06-neighborhood-operations-and-convolution.html" target="_blank" rel="noopener">MIT CSAIL 邻域运算与 Sobel</a></footer>
+</main>
+<script id="filter-model">
+  const KERNELS = {
+    box: { weights: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], divisor: 9 },
+    gx: { weights: [[1, 0, -1], [2, 0, -2], [1, 0, -1]], divisor: 1 },
+    gy: { weights: [[1, 2, 1], [0, 0, 0], [-1, -2, -1]], divisor: 1 }
+  };
+
+  const LECTURE_IMAGE = [
+    [8, 9, 12, 18, 45, 70, 74],
+    [8, 9, 12, 19, 45, 71, 75],
+    [8, 9, 10, 20, 40, 70, 76],
+    [8, 9, 10, 30, 50, 71, 76],
+    [8, 10, 20, 30, 60, 73, 77],
+    [9, 11, 21, 33, 63, 74, 78],
+    [10, 12, 22, 34, 64, 75, 79]
+  ];
+
+  function exampleImage(pattern) {
+    if (pattern === "lecture") return LECTURE_IMAGE;
+    return Array.from({length: 7}, (_, row) => Array.from({length: 7}, (_, col) => {
+      if (pattern === "noisy" && row === 3 && col === 1) return 245;
+      return (pattern === "horizontal" ? row : col) < 3 ? 30 : 180;
+    }));
+  }
+
+  function filterWindow(image, row, col, kernel) {
+    const patch = kernel.weights.map((weights, dr) => weights.map((_, dc) => image[row + dr][col + dc]));
+    const products = patch.flatMap((values, dr) => values.map((value, dc) => value * kernel.weights[dr][dc]));
+    const total = products.reduce((sum, value) => sum + value, 0);
+    return {patch, products, total, value: total / kernel.divisor};
+  }
+
+  function filterImage(image, kernel) {
+    const size = kernel.weights.length;
+    return Array.from({length: image.length - size + 1}, (_, row) =>
+      Array.from({length: image[0].length - size + 1}, (_, col) => filterWindow(image, row, col, kernel).value));
+  }
+</script>
+<script>
+  const byId = id => document.getElementById(id);
+  const kernelInput = byId("kernel");
+  const patternInput = byId("pattern");
+  const absoluteInput = byId("absolute");
+  const response = byId("response");
+  const fmt = value => String(Math.round(value * 10) / 10).replace("-", "−");
+  let position = {row: 2, col: 2};
+  let shown = 0;
+
+  function grid(element, size, values, decorate = () => {}) {
+    element.style.setProperty("--size", size);
+    element.replaceChildren(...values.map((value, index) => {
+      const cell = document.createElement(element === response ? "button" : "span");
+      cell.className = "cell";
+      cell.textContent = value === null ? "·" : fmt(value);
+      decorate(cell, index);
+      return cell;
+    }));
+    if (element !== response) {
+      const rows = Array.from({length: size}, (_, row) => values.slice(row * size, (row + 1) * size)
+        .map(value => value === null ? "待显示" : fmt(value)).join("、"));
+      element.setAttribute("aria-label", rows.join("；"));
+    }
+  }
+
+  function move(row, col, focus = false) {
+    if (row !== position.row || col !== position.col) shown = 0;
+    position = {row, col};
+    render();
+    if (focus) response.querySelector("[data-current]").focus();
+  }
+
+  function render() {
+    const kernel = KERNELS[kernelInput.value];
+    const box = kernelInput.value === "box";
+    byId("absolute-control").hidden = box;
+    const absolute = !box && absoluteInput.checked;
+    const image = exampleImage(patternInput.value);
+    const map = filterImage(image, kernel);
+    const {row, col} = position;
+    const trace = filterWindow(image, row, col, kernel);
+    const active = shown > 0 && shown <= trace.products.length ? shown - 1 : -1;
+    const complete = shown === trace.products.length;
+    const intensities = image.flat();
+    const scale = Math.max(1, 4 * (Math.max(...intensities) - Math.min(...intensities)));
+
+    grid(byId("image"), image.length, intensities, (cell, index) => {
+      const y = Math.floor(index / image.length);
+      const x = index % image.length;
+      const value = intensities[index];
+      cell.style.backgroundColor = `rgb(${value},${value},${value})`;
+      cell.style.color = value < 120 ? "#fff" : "#14283e";
+      if (y >= row && y < row + 3 && x >= col && x < col + 3) cell.dataset.window = "";
+      if (y === row + 1 && x === col + 1) cell.dataset.current = "";
+    });
+    grid(response, map.length, map.flat(), (cell, index) => {
+      const y = Math.floor(index / map[0].length);
+      const x = index % map[0].length;
+      const chosen = y === row && x === col;
+      const value = absolute ? Math.abs(map[y][x]) : map[y][x];
+      cell.type = "button";
+      cell.tabIndex = chosen ? 0 : -1;
+      cell.setAttribute("aria-pressed", chosen);
+      cell.textContent = chosen && !complete ? "?" : fmt(value);
+      cell.setAttribute("aria-label", `第 ${y + 1} 行第 ${x + 1} 列，${chosen && !complete ? "待核对" : fmt(value)}`);
+      if (chosen) cell.dataset.current = "";
+      if (box) {
+        const gray = Math.round(value);
+        cell.style.backgroundColor = `rgb(${gray},${gray},${gray})`;
+        cell.style.color = gray < 120 ? "#fff" : "#14283e";
+      } else {
+        const lightness = 97 - 41 * Math.min(1, Math.abs(value) / scale);
+        cell.style.backgroundColor = `hsl(${value < 0 ? 28 : 204} 72% ${lightness}%)`;
+      }
+      cell.addEventListener("click", () => move(y, x, true));
+      cell.addEventListener("keydown", event => {
+        const offsets = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
+        const offset = offsets[event.key];
+        if (!offset) return;
+        event.preventDefault();
+        move(Math.max(0, Math.min(map.length - 1, y + offset[0])),
+          Math.max(0, Math.min(map[0].length - 1, x + offset[1])), true);
+      });
+    });
+    byId("map-hint").textContent = box ? "输出越亮，局部平均亮度越高。" :
+      (absolute ? "颜色越深，变化幅度越大。" : "蓝色为正，橙色为负，颜色越深表示响应绝对值越大。");
+    byId("position").textContent = `输出第 ${row + 1} 行第 ${col + 1} 列 · 对应输入中心第 ${row + 2} 行第 ${col + 2} 列`;
+    byId("kernel-title").textContent = box ? "权重分子（统一 ÷ 9）" : "核权重";
+    const mark = (cell, index) => { if (index === active) cell.dataset.active = ""; };
+    grid(byId("patch"), 3, trace.patch.flat(), mark);
+    grid(byId("weights"), 3, kernel.weights.flat(), mark);
+    grid(byId("products"), 3, trace.products.map((value, index) => index < shown ? value : null), mark);
+
+    if (complete) {
+      const totalText = box ? `${fmt(trace.total)} ÷ 9 = ${fmt(trace.value)}` : fmt(trace.value);
+      byId("sum").textContent = `输出 ${totalText}${absolute ? ` · 图中显示 ${fmt(Math.abs(trace.value))}` : ""}`;
+    } else if (shown) {
+      const partial = trace.products.slice(0, shown).reduce((sum, value) => sum + value, 0);
+      byId("sum").textContent = `${fmt(trace.patch.flat()[active])} × ${fmt(kernel.weights.flat()[active])} = ${fmt(trace.products[active])} · ${shown}/9 项累计 ${fmt(partial)}`;
+    } else {
+      byId("sum").textContent = "先算一个结果，再展开逐格乘加。";
+    }
+    byId("step").disabled = complete;
+    byId("reveal").disabled = complete;
+    byId("reset").disabled = shown === 0;
+  }
+
+  for (const control of [kernelInput, patternInput]) control.addEventListener("change", () => { shown = 0; render(); });
+  absoluteInput.addEventListener("change", render);
+  byId("step").addEventListener("click", () => { shown++; render(); });
+  byId("reveal").addEventListener("click", () => { shown = 9; render(); });
+  byId("reset").addEventListener("click", () => { shown = 0; render(); });
+  render();
+</script>
+</body>
+</html>
