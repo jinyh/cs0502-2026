@@ -41,6 +41,15 @@
   .hint { color: #39546d; font-size: .91rem; }
   #result { padding: 8px 10px; background: #e6f0fa; font-weight: 600; font-variant-numeric: tabular-nums; }
   details, footer { margin-top: 14px; }
+  .mode { padding-bottom: 12px; border-bottom: 1px solid #c8d6e5; }
+  .stages { align-items: center; }
+  .network-figure { max-width: 430px; }
+  .network-figure.single { max-width: 265px; }
+  .network-figure .cell { font-size: 1rem; }
+  .score-list { display: grid; gap: 12px; font-variant-numeric: tabular-nums; }
+  .score-list > div { display: grid; grid-template-columns: 5em minmax(0, 1fr) 2em; align-items: center; gap: 8px; }
+  .bar { display: block; height: 12px; background: #e6eff9; border-radius: 3px; }
+  .bar > span { display: block; height: 100%; background: #17578c; border-radius: inherit; }
   summary { cursor: pointer; }
   a { color: #17578c; }
   @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .maps, .terms { max-width: 570px; } }
@@ -51,9 +60,15 @@
 <body>
 <main>
   <header>
-    <h1>卷积核移到下一格，参数会变吗？</h1>
+    <h1>从卷积窗口到图像分类</h1>
     <p>计算机视觉 · 卷积神经网络（convolutional neural network，CNN）</p>
   </header>
+  <div class="controls mode" role="group" aria-label="演示主题">
+    <button type="button" id="show-layer" aria-pressed="true" aria-controls="layer">一层卷积</button>
+    <button type="button" id="show-network" aria-pressed="false" aria-controls="network">从图片到类别</button>
+  </div>
+  <div id="layer">
+  <h2>卷积核移到下一格，参数会变吗？</h2>
   <p class="question"><strong>先预测</strong>　同一个 7×7×3 输入和 6 个 3×3 卷积核。切换「课堂配置 B」后，输出多大？含偏置（bias）的参数量会变吗？</p>
   <div class="controls">
     <button type="button" id="preset-a" aria-pressed="true">课堂配置 A</button>
@@ -126,6 +141,41 @@
     <p>在 A 中只把步幅改为 3，查看沿每轴第 1、4 格两个起点。下一个候选窗口从第 7 格开始，无法完整放入。公式对除法结果向下取整。</p>
     <p>本例演示标准卷积层的前向乘加，核与偏置采用固定的教学数值。实际卷积神经网络通过训练学习这些值。</p>
   </details>
+  </div>
+
+  <div id="network" hidden>
+    <h2>一张条纹图怎样变成分类分数？</h2>
+    <p class="question"><strong>先预测</strong>　哪张特征图会对竖条纹有响应？过了 ReLU 和最大池化，特征图的数值和大小分别怎样变？</p>
+    <div class="controls stages">
+      <label>输入图案
+        <select id="stripes"><option value="vertical">竖条纹</option><option value="horizontal">横条纹</option></select>
+      </label>
+      <div class="controls" id="stages" role="group" aria-label="前向计算步骤">
+        <button type="button" data-stage="input" aria-pressed="true">输入</button>
+        <button type="button" data-stage="conv" aria-pressed="false">卷积</button>
+        <button type="button" data-stage="relu" aria-pressed="false">ReLU</button>
+        <button type="button" data-stage="pool" aria-pressed="false">最大池化</button>
+        <button type="button" data-stage="scores" aria-pressed="false">全连接分类</button>
+      </div>
+    </div>
+    <div class="layout">
+      <section aria-labelledby="network-stage">
+        <h2 id="network-stage"></h2>
+        <div id="network-maps" class="network-figure"></div>
+      </section>
+      <section aria-labelledby="network-explanation">
+        <h2 id="network-explanation">这个步骤怎么算？</h2>
+        <p id="network-shape" class="hint"></p>
+        <p id="network-detail" role="status"></p>
+        <p id="network-observation" class="hint"></p>
+      </section>
+    </div>
+    <details>
+      <summary>预测时用哪些权重？训练时怎样更新？</summary>
+      <p>预测时，数据从输入向输出逐层计算，这叫前向传播（forward propagation）。本例的卷积核和分类权重都是为条纹任务预设的。</p>
+      <p>监督训练用类别分数和标签计算损失，再由反向传播（backpropagation）求梯度。优化器用梯度更新卷积层和分类层的权重与偏置。ReLU 和本例的最大池化不含可训练参数。</p>
+    </details>
+  </div>
   <footer class="hint">教学参考 <a href="https://cs231n.github.io/convolutional-networks/#conv" target="_blank" rel="noopener">Stanford CS231n 卷积层与参数共享</a> · <a href="https://poloclub.github.io/cnn-explainer/" target="_blank" rel="noopener">Georgia Tech / Oregon State CNN Explainer</a></footer>
 </main>
 <script id="cnn-model">
@@ -165,6 +215,39 @@
     const bias = filter - 2;
     return {channels, bias, value: channels.reduce((total, channel) => total + channel.sum, bias)};
   }
+
+  const STRIPE_KERNELS = [
+    [[1, 0, -1], [2, 0, -2], [1, 0, -1]],
+    [[1, 2, 1], [0, 0, 0], [-1, -2, -1]]
+  ];
+
+  function square(size, valueAt) {
+    return Array.from({length: size}, (_, y) => Array.from({length: size}, (_, x) => valueAt(y, x)));
+  }
+
+  function poolWindow(map, row, col) {
+    return square(2, (y, x) => map[2 * row + y][2 * col + x]).flat();
+  }
+
+  function stripePatch(input, row, col) {
+    return square(3, (y, x) => input[row + y][col + x]);
+  }
+
+  function stripeRowSums(patch, kernel) {
+    return kernel.map((weights, y) =>
+      weights.reduce((sum, weight, x) => sum + weight * patch[y][x], 0));
+  }
+
+  function networkForward(pattern) {
+    const input = square(6, (y, x) => Number([2, 3].includes(pattern === "vertical" ? x : y)));
+    const conv = STRIPE_KERNELS.map(kernel => square(4, (row, col) =>
+      stripeRowSums(stripePatch(input, row, col), kernel).reduce((sum, value) => sum + value, 0)));
+    const relu = conv.map(map => map.map(row => row.map(value => Math.max(0, value))));
+    const pool = relu.map(map => square(2, (row, col) => Math.max(...poolWindow(map, row, col))));
+    // Flatten in channel order. Each classifier reads its four entries with weight 1 and the other four with 0.
+    const scores = pool.map(map => map.flat().reduce((sum, value) => sum + value, 0));
+    return {input, conv, relu, pool, scores};
+  }
 </script>
 <script>
   const byId = id => document.getElementById(id);
@@ -179,17 +262,17 @@
     return Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, Number(control.value)]));
   }
 
-  function grid(element, size, values, decorate = () => {}) {
+  function grid(element, size, values, decorate = () => {}, interactive = element === outputMap) {
     element.style.setProperty("--size", size);
     element.toggleAttribute("data-dense", size >= 8);
     element.replaceChildren(...values.map((value, index) => {
-      const cell = document.createElement(element === outputMap ? "button" : "span");
+      const cell = document.createElement(interactive ? "button" : "span");
       cell.className = "cell";
       cell.textContent = fmt(value);
       decorate(cell, index);
       return cell;
     }));
-    if (element !== outputMap) {
+    if (!interactive) {
       const rows = Array.from({length: size}, (_, row) => values.slice(row * size, (row + 1) * size).map(fmt).join("、"));
       element.setAttribute("aria-label", rows.join("；"));
     }
@@ -284,6 +367,137 @@
     selectPoint(Math.floor(next / output), next % output);
   });
   render();
+</script>
+<script>
+  const stripeLabels = ["竖条纹", "横条纹"];
+  const featureLabels = ["X 核 · 左右变化", "Y 核 · 上下变化"];
+  const stages = Array.from(byId("stages").querySelectorAll("button"));
+  let phase = "input";
+  let inspected = {channel: 0, row: 0, col: 0};
+
+  function setMode(network) {
+    byId("layer").hidden = network;
+    byId("network").hidden = !network;
+    byId("show-layer").setAttribute("aria-pressed", !network);
+    byId("show-network").setAttribute("aria-pressed", network);
+  }
+
+  function stripeMap(values, label, channel) {
+    const panel = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = label;
+    panel.append(title);
+    const matrix = document.createElement("div");
+    matrix.className = "matrix";
+    matrix.setAttribute("role", channel === null ? "img" : "group");
+    matrix.setAttribute("aria-label", label);
+    panel.append(matrix);
+    const flat = values.flat();
+    grid(matrix, values.length, flat, (cell, i) => {
+      const value = flat[i];
+      if (channel === null) {
+        cell.style.backgroundColor = value ? "white" : "#193754";
+        cell.style.color = value ? "inherit" : "white";
+        cell.style.borderColor = "#839bb5";
+        return;
+      }
+      const row = Math.floor(i / values.length), col = i % values.length;
+      cell.type = "button";
+      cell.setAttribute("aria-label", `${label} 第 ${row + 1} 行第 ${col + 1} 列，${fmt(value)}`);
+      cell.setAttribute("aria-pressed", channel === inspected.channel && row === inspected.row && col === inspected.col);
+      cell.addEventListener("click", () => {
+        inspected = {channel, row, col};
+        byId("network-maps").querySelector("[aria-pressed='true']").setAttribute("aria-pressed", "false");
+        cell.setAttribute("aria-pressed", "true");
+        explainNetwork(networkForward(byId("stripes").value));
+      });
+    }, channel !== null);
+    return panel;
+  }
+
+  function explainNetwork(network) {
+    const {channel, row, col} = inspected;
+    const shape = byId("network-shape"), detail = byId("network-detail"), observation = byId("network-observation");
+    if (phase === "input") {
+      shape.textContent = "6×6×1 · 灰度图";
+      detail.textContent = "亮格为 1，暗格为 0。下一步让两个 3×3 核在同一张图上分别滑动。";
+      observation.textContent = "先预测哪个核会在亮暗交界处产生响应。";
+    } else if (phase === "conv") {
+      shape.textContent = "6×6×1 到 4×4×2 · 步幅 1，无填充";
+      const patch = stripePatch(network.input, row, col);
+      const sums = stripeRowSums(patch, STRIPE_KERNELS[channel]).map(fmt);
+      detail.textContent = `点选的 ${featureLabels[channel]}，对应输入左上角 (${row + 1}, ${col + 1}) 的 3×3 窗口。三行各自乘加得 [${sums.join("、")}]，相加得 ${fmt(network.conv[channel][row][col])}。`;
+      observation.textContent = "同一个核在各处复用。亮暗交界的两侧可能产生符号相反的值。";
+    } else if (phase === "relu") {
+      shape.textContent = "4×4×2 · 形状不变";
+      detail.textContent = `选中的值经过 ReLU，max(0, ${fmt(network.conv[channel][row][col])}) = ${network.relu[channel][row][col]}。`;
+      observation.textContent = "ReLU 是非线性激活函数。负值归零，正值原样传给下一层。";
+    } else if (phase === "pool") {
+      shape.textContent = "4×4×2 到 2×2×2 · 2×2 窗口，步幅 2";
+      const values = poolWindow(network.relu[channel], row, col);
+      detail.textContent = `从同一张 ReLU 图取四个值 [${values.join("、")}]，最大值为 ${network.pool[channel][row][col]}。`;
+      observation.textContent = "每个通道独立取局部最大值。空间尺寸缩小，通道数保持为 2。";
+    } else {
+      shape.textContent = "2×2×2 展平为 8 个值，经全连接得到 2 个类别分数";
+      const [vertical, horizontal] = network.scores;
+      const winner = vertical > horizontal ? stripeLabels[0] : stripeLabels[1];
+      const additions = network.pool.map(map => map.flat().join(" + "));
+      detail.textContent = `竖条纹得分 ${additions[0]} = ${vertical}，横条纹得分 ${additions[1]} = ${horizontal}。预测为${winner}。`;
+      observation.textContent = "每个类别的神经元对 8 个数加权求和。本例把对应通道的权重设成 1，另一通道设成 0，偏置也设成 0。";
+    }
+  }
+
+  function networkView() {
+    const network = networkForward(byId("stripes").value);
+    const maps = byId("network-maps");
+    const chosen = stages.find(button => button.dataset.stage === phase);
+    const predictions = phase === "scores";
+    byId("network-stage").textContent = chosen.textContent;
+    stages.forEach(button => button.setAttribute("aria-pressed", button === chosen));
+    maps.className = `network-figure ${phase === "input" ? "single" : (predictions ? "score-list" : "maps")}`;
+
+    if (predictions) {
+      maps.replaceChildren(...network.scores.map((score, index) => {
+        const row = document.createElement("div");
+        const label = document.createElement("span");
+        label.textContent = stripeLabels[index];
+        const bar = document.createElement("span");
+        bar.className = "bar";
+        bar.setAttribute("aria-hidden", "true");
+        const amount = document.createElement("span");
+        amount.style.width = `${100 * score / Math.max(...network.scores)}%`;
+        bar.append(amount);
+        const value = document.createElement("strong");
+        value.textContent = score;
+        row.append(label, bar, value);
+        return row;
+      }));
+    } else if (phase === "input") {
+      maps.replaceChildren(stripeMap(network.input, byId("stripes").selectedOptions[0].textContent, null));
+    } else {
+      maps.replaceChildren(...network[phase].map((map, channel) => stripeMap(map, featureLabels[channel], channel)));
+    }
+    explainNetwork(network);
+  }
+
+  for (const button of stages) button.addEventListener("click", () => {
+    phase = button.dataset.stage;
+    inspected = {channel: 0, row: 0, col: 0};
+    networkView();
+  });
+  byId("stripes").addEventListener("change", networkView);
+  byId("show-layer").addEventListener("click", () => {
+    setMode(false);
+    if (location.hash === "#network") history.replaceState(null, "", location.href.split("#")[0]);
+  });
+  byId("show-network").addEventListener("click", () => {
+    setMode(true);
+    history.replaceState(null, "", "#network");
+  });
+  const modeFromLocation = () => setMode(location.hash === "#network");
+  window.addEventListener("hashchange", modeFromLocation);
+  modeFromLocation();
+  networkView();
 </script>
 </body>
 </html>

@@ -47,3 +47,19 @@ assert.notDeepEqual(first.channels[0].weights, other.channels[0].weights);
 assert.equal(second.bias, first.bias);
 assert.deepEqual(cnnWindow(CONFIG_B, 0, 0, 0).channels[0].input, [0, 0, 0, 0, 1, 2, 0, 1, 2]);
 """)
+
+
+def test_cnn_follows_a_stripe_from_convolution_to_class_scores():
+    check_model("cnn-convolution.html", "cnn-model", """
+const vertical = networkForward("vertical"), horizontal = networkForward("horizontal");
+assert.deepEqual(vertical.input[0], [0, 0, 1, 1, 0, 0]);
+assert.equal(vertical.input.length, 6);
+assert.deepEqual(stripeRowSums(stripePatch(vertical.input, 0, 0), STRIPE_KERNELS[0]), [-1, -2, -1]);
+assert.deepEqual(vertical.conv[0], Array.from({length: 4}, () => [-4, -4, 4, 4]));
+assert.deepEqual(vertical.conv[1], Array.from({length: 4}, () => [0, 0, 0, 0]));
+assert.deepEqual(vertical.relu[0][0], [0, 0, 4, 4]);
+assert.deepEqual(poolWindow(vertical.relu[0], 0, 1), [4, 4, 4, 4]);
+assert.deepEqual(vertical.pool, [[[0, 4], [0, 4]], [[0, 0], [0, 0]]]);
+assert.deepEqual(vertical.scores, [8, 0]);
+assert.deepEqual(horizontal.scores, [0, 8]);
+""")
