@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>一层卷积怎样扫描彩色图像 | CS0502</title>
+<title>从卷积窗口到图像分类 | CS0502</title>
 <style>
   :root { color-scheme: light; color: #14283e; background: #f4f7fb; font: 16px/1.55 system-ui, sans-serif; }
   * { box-sizing: border-box; }
@@ -50,9 +50,20 @@
   .score-list > div { display: grid; grid-template-columns: 5em minmax(0, 1fr) 2em; align-items: center; gap: 8px; }
   .bar { display: block; height: 12px; background: #e6eff9; border-radius: 3px; }
   .bar > span { display: block; height: 100%; background: #17578c; border-radius: inherit; }
+  .digit-formula { font-variant-numeric: tabular-nums; }
+  .digit-metric { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .digit-glyph { display: grid; place-items: center; flex: 0 0 46px; height: 46px; }
+  .digit-glyph > span { display: block; width: var(--edge, 40px); height: var(--edge, 40px); border: 1px solid #4274a2; border-radius: 2px; background: #b6d3ee; }
+  .digit-glyph[data-stack] > span { box-shadow: 3px -3px #d8e9f9, 4px -4px #4274a2, 7px -7px #d8e9f9, 8px -8px #4274a2; }
+  .digit-glyph[data-vector] > span { height: 12px; background: repeating-linear-gradient(90deg, #b6d3ee 0 5px, #4274a2 5px 6px); }
   summary { cursor: pointer; }
   a { color: #17578c; }
   @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .maps, .terms { max-width: 570px; } }
+  @media (max-width: 500px) {
+    #digits .digit-metric { padding-inline: 8px; gap: 3px; }
+    #digits .digit-metric strong { font-size: 1.1rem; }
+    .digit-glyph { flex-basis: 25px; transform: scale(.65); transform-origin: left center; }
+  }
   @container (max-width: 500px) { .maps[data-dense] { grid-template-columns: 1fr; max-width: 360px; } }
   @media (max-width: 380px) { .maps, .terms, .metrics { gap: 6px; } .cell { font-size: .57rem; } }
 </style>
@@ -66,6 +77,7 @@
   <div class="controls mode" role="group" aria-label="演示主题">
     <button type="button" id="show-layer" aria-pressed="true" aria-controls="layer">一层卷积</button>
     <button type="button" id="show-network" aria-pressed="false" aria-controls="network">从图片到类别</button>
+    <button type="button" id="show-digits" aria-pressed="false" aria-controls="digits">手写数字 CNN</button>
   </div>
   <div id="layer">
   <h2>卷积核移到下一格，参数会变吗？</h2>
@@ -176,6 +188,25 @@
       <p>监督训练用类别分数和标签计算损失，再由反向传播（backpropagation）求梯度。优化器用梯度更新卷积层和分类层的权重与偏置。ReLU 和本例的最大池化不含可训练参数。</p>
     </details>
   </div>
+  <div id="digits" hidden>
+    <h2>手写数字怎样从像素变成 10 个类别分数？</h2>
+    <p>点选课件算例中的一层，查看它怎样改变数据形状，以及这一层有多少个可训练参数。</p>
+    <p class="question"><strong>先预测</strong>　第二次池化后，展平得到多少个数？为什么紧接着的全连接层需要这么多参数？</p>
+    <div class="controls" id="digit-stages" role="group" aria-label="手写数字网络各层"></div>
+    <section aria-labelledby="digit-stage">
+      <h2 id="digit-stage"></h2>
+      <div id="digit-details" aria-live="polite">
+        <div class="metrics">
+          <div class="digit-metric"><span>输入形状<strong id="digit-input"></strong></span><span class="digit-glyph" id="digit-input-glyph" aria-hidden="true"><span></span></span></div>
+          <div class="digit-metric"><span>输出形状<strong id="digit-output"></strong></span><span class="digit-glyph" id="digit-output-glyph" aria-hidden="true"><span></span></span></div>
+        </div>
+        <p id="digit-shape"></p>
+        <h3>可训练参数</h3>
+        <p class="digit-formula" id="digit-parameters"></p>
+        <p class="hint" id="digit-note"></p>
+      </div>
+    </section>
+  </div>
   <footer class="hint">教学参考 <a href="https://cs231n.github.io/convolutional-networks/#conv" target="_blank" rel="noopener">Stanford CS231n 卷积层与参数共享</a> · <a href="https://poloclub.github.io/cnn-explainer/" target="_blank" rel="noopener">Georgia Tech / Oregon State CNN Explainer</a></footer>
 </main>
 <script id="cnn-model">
@@ -184,9 +215,13 @@
   const CONFIG_A = {size: 3, stride: 1, padding: 0, filters: 6};
   const CONFIG_B = {size: 3, stride: 2, padding: 1, filters: 6};
 
+  function completeWindows(side, size, stride) {
+    return Math.floor((side - size) / stride) + 1;
+  }
+
   function layerShape({size, stride, padding, filters}) {
     const padded = IMAGE_SIZE + 2 * padding;
-    const output = Math.floor((padded - size) / stride) + 1;
+    const output = completeWindows(padded, size, stride);
     const starts = Array.from({length: output}, (_, index) => index * stride);
     const weightsPerFilter = size * size * CHANNELS.length;
     return {padded, output, starts, weightsPerFilter, parameters: (weightsPerFilter + 1) * filters};
@@ -247,6 +282,36 @@
     // Flatten in channel order. Each classifier reads its four entries with weight 1 and the other four with 0.
     const scores = pool.map(map => map.flat().reduce((sum, value) => sum + value, 0));
     return {input, conv, relu, pool, scores};
+  }
+
+  const DIGIT_LAYERS = [
+    {label: "卷积 1", kind: "conv", size: 5, stride: 1, units: 6},
+    {label: "池化 1", kind: "pool", size: 2, stride: 2},
+    {label: "卷积 2", kind: "conv", size: 5, stride: 1, units: 16},
+    {label: "池化 2", kind: "pool", size: 2, stride: 2},
+    {label: "全连接 120", kind: "dense", units: 120},
+    {label: "全连接 84", kind: "dense", units: 84},
+    {label: "输出 10", kind: "dense", units: 10},
+  ];
+
+  function digitNetwork() {
+    let shape = [32, 32, 1];
+    return DIGIT_LAYERS.map(layer => {
+      const input = shape;
+      const {kind, size, stride, units} = layer;
+      let weightsPerUnit = 0;
+      if (kind === "conv") {
+        shape = [completeWindows(input[0], size, stride), completeWindows(input[1], size, stride), units];
+        weightsPerUnit = size * size * input[2];
+      } else if (kind === "pool") {
+        shape = [completeWindows(input[0], size, stride), completeWindows(input[1], size, stride), input[2]];
+      } else {
+        shape = [units];
+        weightsPerUnit = input.reduce((product, dimension) => product * dimension, 1);
+      }
+      const parameters = kind === "pool" ? 0 : (weightsPerUnit + 1) * units;
+      return {...layer, input, output: shape, weightsPerUnit, parameters};
+    });
   }
 </script>
 <script>
@@ -375,13 +440,6 @@
   let phase = "input";
   let inspected = {channel: 0, row: 0, col: 0};
 
-  function setMode(network) {
-    byId("layer").hidden = network;
-    byId("network").hidden = !network;
-    byId("show-layer").setAttribute("aria-pressed", !network);
-    byId("show-network").setAttribute("aria-pressed", network);
-  }
-
   function stripeMap(values, label, channel) {
     const panel = document.createElement("div");
     const title = document.createElement("h3");
@@ -486,18 +544,81 @@
     networkView();
   });
   byId("stripes").addEventListener("change", networkView);
-  byId("show-layer").addEventListener("click", () => {
-    setMode(false);
-    if (location.hash === "#network") history.replaceState(null, "", location.href.split("#")[0]);
+  networkView();
+</script>
+<script>
+  const digitLayers = digitNetwork();
+  const digitStages = digitLayers.map(({label}, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", () => showDigitLayer(index));
+    return button;
   });
-  byId("show-network").addEventListener("click", () => {
-    setMode(true);
-    history.replaceState(null, "", "#network");
+
+  function showDigitShape(id, dimensions) {
+    byId(id).textContent = dimensions.join("×");
+    const glyph = byId(id + "-glyph");
+    const vector = dimensions.length === 1;
+    glyph.toggleAttribute("data-vector", vector);
+    glyph.toggleAttribute("data-stack", !vector && dimensions[2] > 1);
+    glyph.style.setProperty("--edge", `${vector ? 40 : 10 + dimensions[0] * .85}px`);
+  }
+
+  function showDigitLayer(index) {
+    const layer = digitLayers[index];
+    const {input, output, size, stride, units, weightsPerUnit, parameters} = layer;
+    const total = parameters.toLocaleString("zh-CN");
+    digitStages.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
+    byId("digit-stage").textContent = layer.label;
+    showDigitShape("digit-input", input);
+    showDigitShape("digit-output", output);
+
+    const shape = byId("digit-shape");
+    const formula = byId("digit-parameters");
+    const note = byId("digit-note");
+    if (layer.kind === "conv") {
+      shape.textContent = `每个 ${size}×${size} 的核读取全部 ${input[2]} 个输入通道。步幅 ${stride}，无填充，高、宽均为 ${input[0]} − ${size} + 1 = ${output[0]}。`;
+      formula.textContent = `(${size}×${size}×${input[2]} + 1) × ${units} = ${total}`;
+      note.textContent = `${units} 个核输出 ${units} 张特征图。每个核的权重和偏置在各空间位置共享。`;
+    } else if (layer.kind === "pool") {
+      shape.textContent = `每个通道独立在 ${size}×${size} 窗口内取最大值。步幅 ${stride}，高、宽均从 ${input[0]} 减为 ${output[0]}，通道数仍为 ${input[2]}。`;
+      formula.textContent = total;
+      note.textContent = "每个窗口只做取最大值的运算。";
+    } else {
+      const isOutput = index === digitLayers.length - 1;
+      shape.textContent = input.length === 1
+        ? `每个输出读取全部 ${weightsPerUnit} 个输入。`
+        : `先把 ${input.join("×")} 展平成 ${weightsPerUnit} 个数，每个输出读取全部 ${weightsPerUnit} 个数。`;
+      formula.textContent = `(${weightsPerUnit} + 1) × ${units} = ${total}`;
+      note.textContent = isOutput
+        ? "10 个输出各对应一个数字（0–9）的类别分数。预测时选得分最高的类别。"
+        : `每个输出有 ${weightsPerUnit} 个权重和 1 个偏置。`;
+    }
+  }
+
+  byId("digit-stages").append(...digitStages);
+  showDigitLayer(0);
+
+  const modes = ["layer", "network", "digits"];
+  function setMode(selected) {
+    for (const mode of modes) {
+      byId(mode).hidden = mode !== selected;
+      byId("show-" + mode).setAttribute("aria-pressed", mode === selected);
+    }
+  }
+  for (const mode of modes) byId("show-" + mode).addEventListener("click", () => {
+    setMode(mode);
+    const url = new URL(location.href);
+    url.hash = mode === "layer" ? "" : mode;
+    history.replaceState(null, "", url);
   });
-  const modeFromLocation = () => setMode(location.hash === "#network");
+  function modeFromLocation() {
+    const mode = location.hash.slice(1);
+    setMode(modes.includes(mode) ? mode : "layer");
+  }
   window.addEventListener("hashchange", modeFromLocation);
   modeFromLocation();
-  networkView();
 </script>
 </body>
 </html>

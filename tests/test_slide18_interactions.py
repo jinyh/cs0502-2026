@@ -63,3 +63,17 @@ assert.deepEqual(vertical.pool, [[[0, 4], [0, 4]], [[0, 0], [0, 0]]]);
 assert.deepEqual(vertical.scores, [8, 0]);
 assert.deepEqual(horizontal.scores, [0, 8]);
 """)
+
+
+def test_digit_network_matches_the_lecture_shapes_and_parameter_counts():
+    check_model("cnn-convolution.html", "cnn-model", """
+const layers = digitNetwork();
+assert.deepEqual(layers.map(({input}) => input), [
+  [32, 32, 1], [28, 28, 6], [14, 14, 6], [10, 10, 16], [5, 5, 16], [120], [84]
+]);
+assert.deepEqual(layers.map(({output}) => output), [
+  [28, 28, 6], [14, 14, 6], [10, 10, 16], [5, 5, 16], [120], [84], [10]
+]);
+assert.equal(layers[4].weightsPerUnit, 400);
+assert.deepEqual(layers.map(({parameters}) => parameters), [156, 0, 2416, 0, 48120, 10164, 850]);
+""")
