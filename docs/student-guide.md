@@ -151,8 +151,8 @@ opencode . --agent course-tutor
 2. Provider ID 输入 `bailian-course`，必须和个人配置中的名称完全一致。
 3. 按提示粘贴个人百炼 API Key。OpenCode 会把凭据保存在用户凭据存储中。
 4. 输入 `/models`，选择 **阿里云百炼（课程） → Qwen3.8 Max**。
-5. 输入 `/start L01`。课程助教应说明学习记录范围，并从一道诊断题开始。
-6. 再输入 `/learn L01`，确认它能定位课程知识库并按需加载课程 skill。
+5. 输入 `/start 第1讲`。课程助教应说明学习记录范围，并从一道诊断题开始。
+6. 再输入 `/learn 第1讲`，确认它能定位课程知识库并按需加载课程 skill。
 
 课程的 agent、commands 和 skill 已配置完成，**不要运行 `/init`**，否则可能生成一份与课程规则重复的通用说明。以后也应始终从含有 `opencode.json` 的仓库根目录启动。
 
@@ -168,13 +168,13 @@ opencode . --agent course-tutor
 
 | 想完成的事 | 命令示例 | 智能体如何引导 |
 |---|---|---|
-| 判断从哪里开始 | `/start L06` | 说明记录范围，只问一道诊断题，再推荐一个下一步 |
-| 学懂一讲或概念 | `/learn L06 算法策略` | 定义可观察目标，诊断、预测、分级提示、迁移、总结 |
-| 看代码或动画验证推理 | `/demo L05 图遍历` | 先预测，再到 PAI-DSW 运行 helper；没有代码时使用 HTML、图或主动任务 |
+| 判断从哪里开始 | `/start 第6讲` | 说明记录范围，只问一道诊断题，再推荐一个下一步 |
+| 学懂一讲或概念 | `/learn 第6讲 贪心算法` | 定义可观察目标，诊断、预测、分级提示、迁移、总结 |
+| 看代码或动画验证推理 | `/demo 第5讲 图遍历` | 先预测，再到 PAI-DSW 运行 helper；没有代码时使用 HTML、图或主动任务 |
 | 完成形成性实验 | `/lab lab-02-graph` | 预测公开测试，在 PAI-DSW 初始化副本，逐步实现和解释；是否计分看教师通知 |
-| 做一道新题 | `/practice L05 图遍历` | 一次一题，作答前不展示答案或评分点 |
+| 做一道新题 | `/practice 第5讲 图遍历` | 一次一题，作答前不展示答案或评分点 |
 | 复习到期内容 | `/review 本周内容` | 从本地进度选择一道主动回忆题 |
-| 做综合练习 | `/mock L02-L15` | 蓝图获批后按蓝图出题；否则固定生成四类通用练习 |
+| 做综合练习 | `/mock 第2–15讲` | 蓝图获批后按蓝图出题；否则固定生成四类通用练习 |
 | 检查课程项目 | `/project student-work/my-project` | 按证据和 rubric 找第一个缺口，不代写成品 |
 | 整理开卷资料 | `/exam-notes 全课程` | 只整理已经练习或当场成功回忆的内容，完成后自行打印 |
 | 核验前沿变化 | `/frontier LLM` | 先写判断，征得同意后检索一手来源 |
@@ -208,7 +208,7 @@ OpenCode 不能直接连接或控制你的 PAI-DSW。不要把整份项目、个
 - `code/visualizations/`：由 Quickstart 的 `show_visualization(...)` 内嵌显示；适合追踪栈、队列、堆、递归和图灵机状态。
 - `figures/`：静态概念图；适合口头追踪和考前回忆。
 
-完整 example 清单和运行命令见 [`../code/README.md`](../code/README.md)，Lab 结构见 [`../code/labs/README.md`](../code/labs/README.md)。讲次与卡片、代码、Lab 是多对多关系，智能体必须按 [`curriculum/lecture-card-map.yaml`](curriculum/lecture-card-map.yaml) 定位，不能根据文件名前缀猜测。
+完整 example 清单和运行命令见 [`../code/README.md`](../code/README.md)，Lab 结构见 [`../code/labs/README.md`](../code/labs/README.md)。讲次指 2026 秋季实际授课的 19 讲，可以写“第 N 讲”或日期（如 `10-12`）。讲次与卡片、代码、Lab 是多对多关系，智能体按 [`../opencode/lecture-runtime-index.jsonl`](../opencode/lecture-runtime-index.jsonl) 中该讲一行定位，不根据文件名前缀猜测。
 
 全学期安排 3 次正式计分作业，而不是每周作业。卡片主动任务、`/practice`、`/review` 和 Lab 默认不计分；某个 Lab 只有在教师正式作业说明中被明确指定后，才成为该次作业的一部分。
 

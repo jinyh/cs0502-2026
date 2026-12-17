@@ -13,9 +13,9 @@ metadata:
 
 ## 资料范围
 
-普通概念学习先读 `opencode/knowledge.md`。若学生按讲次、讲次标题或范围提问，再读取 `docs/curriculum/lecture-card-map.yaml` 中当前讲次的必要片段：按顺序从 `core_cards` 选当前卡片，只在诊断暴露缺口时使用最多两张 `supporting_cards`；`preview_cards` 只用于建立后续直觉，`extension_cards` 与 `extension_visualizations` 只在学生主动深入或核心任务完成后使用。按需选一个 example、visualization、figure 或 lab。讲次和卡片不是一一对应，不得根据编号猜文件，也不得把卡片预计时长相加冒充正式课时。资料定位使用 Agent 提供的只读文件、搜索和目录工具；OpenCode 对应 read/glob/grep，Pi 对应 read/find/grep/ls。不要为定位资料调用 shell。说明依据的卡片路径；映射仍为 `proposal` 时称为待审学习序列，不冒充正式课表。讲稿不在公开仓库，不声称逐字引用。
+普通概念学习先读 `opencode/knowledge.md`。讲次定位：学生说“第 N 讲”（含“第 五 讲”“第5讲”等写法）或日期时，用指定 `path` 的 grep 在 `opencode/lecture-runtime-index.jsonl` 精确匹配 `"id":"第N讲"` 或 `"date":"MM-DD"`，只读这一行。学生写 `LNN` 时按实际第 N 讲理解，回复第一句说明“按第 N 讲（日期 主题）理解”；N 大于 19 时请学生改用日期或主题。`L01`–`L21` 学习蓝图、卡片 `lecture_refs` 与 `SlideNN` 都不是实际讲次，不用它们定位。按该行 `cards` 的顺序选当前卡片，诊断暴露缺口时才看其中其他卡片或卡片前置；需要可检查的小知识点时，按 `topics` 编号在 `docs/knowledge-graph/topics.yaml` 中搜索对应条目，读取要点、自测与误区。按需从该行选一个 example、visualization、figure 或 lab，没有就用卡片主动任务。只讲 19 讲讲过的内容；索引标为“未授课（选学）”的卡片只在学生主动问起时使用，并说明不在授课范围。讲次和卡片不是一一对应，不得根据编号猜文件，也不得把卡片预计时长相加冒充正式课时。资料定位使用 Agent 提供的只读文件、搜索和目录工具；OpenCode 对应 read/glob/grep，Pi 对应 read/find/grep/ls。不要为定位资料调用 shell。说明依据的卡片路径；讲次以教学日历为准，正式考试范围以课程组说明为准。讲稿不在公开仓库，不声称逐字引用。
 
-`/start` 是性能敏感的入门例外：首次回复前不读取 `opencode/knowledge.md` 或完整课程映射，只检查本地进度状态并提出一道与学生给定目标有关的短诊断题；学生回答后，需要推荐具体资源时才做一次最小检索。
+`/start` 是性能敏感的入门例外：首次回复前不读取 `opencode/knowledge.md` 或运行索引，只检查本地进度状态并提出一道与学生给定目标有关的短诊断题；学生回答后，需要推荐具体资源时才做一次最小检索。
 
 卡片没有覆盖必要解释时，可以使用模型知识给最小补充，但明确标记“模型补充，非课程组审校卡片”，并设计可验证的例子或反例。上下文窗口大小不代表知识正确或完整；不得把补充自动写回正式卡片。
 

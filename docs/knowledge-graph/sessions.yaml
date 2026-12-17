@@ -9,11 +9,14 @@ sessions:
   - 01-welcome
   - 02-intro-to-cs
   topics: []
+  resources: []
 - date: '2026-09-17'
   kind: teaching
   cards:
   - 03-programming-language
   topics: []
+  resources:
+  - figures/03-language-pipeline.svg
 - date: '2026-09-21'
   kind: teaching
   cards:
@@ -22,6 +25,11 @@ sessions:
   - topic:adt
   - topic:array
   - topic:linked-list
+  resources:
+  - code/examples/04_linear_list.py
+  - code/labs/lab-01-structures
+  - code/visualizations/traffic_conflicts.html
+  - figures/04-linear-storage.svg
 - date: '2026-09-28'
   kind: teaching
   cards:
@@ -40,6 +48,16 @@ sessions:
   - topic:bst
   - topic:heap
   - topic:complexity-growth
+  resources:
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures
+  - code/visualizations/stack_expr.html
+  - code/visualizations/circular_queue.html
+  - code/visualizations/Hanoi.html
+  - code/visualizations/binary_heap.html
+  - figures/05-stack-queue-recursion.svg
+  - figures/05-tree-heap.svg
+  - figures/05-complexity-growth.svg
 - date: '2026-10-12'
   kind: teaching
   cards:
@@ -51,6 +69,11 @@ sessions:
   - topic:dfs
   - topic:connectivity
   - topic:search-tree
+  resources:
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph
+  - code/visualizations/graph_search.html
+  - figures/06-bfs-dfs.svg
 - date: '2026-10-15'
   kind: teaching
   cards:
@@ -60,6 +83,12 @@ sessions:
   - topic:greedy
   - topic:activity-selection
   - topic:dijkstra
+  resources:
+  - code/examples/07_greedy_dijkstra.py
+  - code/examples/06_algorithm_strategies.py
+  - code/labs/lab-03-greedy
+  - code/visualizations/greedy.html
+  - figures/07-greedy-dijkstra.svg
 - date: '2026-10-19'
   kind: teaching
   cards:
@@ -74,6 +103,12 @@ sessions:
   - topic:tm-equivalence
   - topic:church-turing
   - topic:halting
+  resources:
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine
+  - code/visualizations/turing_machine.html
+  - code/visualizations/TuringMachine.html
+  - figures/08-turing-transition.svg
 - date: '2026-10-26'
   kind: teaching
   cards:
@@ -87,6 +122,11 @@ sessions:
   - topic:cpu-time
   - topic:pipeline
   - topic:memory-locality
+  resources:
+  - code/examples/08_cache_locality.py
+  - code/examples/02_data_representation.py
+  - figures/09-computer-os-layers.svg
+  - figures/02-data-representation.svg
 - date: '2026-10-29'
   kind: teaching
   cards:
@@ -98,6 +138,11 @@ sessions:
   - topic:race-condition
   - topic:atomic-lock
   - topic:deadlock
+  resources:
+  - code/examples/09_interleavings.py
+  - code/visualizations/round_robin.html
+  - code/visualizations/shared_counter.html
+  - figures/09-process-concurrency.svg
 - date: '2026-11-02'
   kind: teaching
   cards:
@@ -108,6 +153,7 @@ sessions:
   - topic:component-roles
   - topic:black-box-testing
   - topic:state-transition-testing
+  resources: []
 - date: '2026-11-09'
   kind: teaching
   cards:
@@ -118,6 +164,10 @@ sessions:
   - topic:public-key-encryption
   - topic:rsa
   - topic:digital-signature
+  resources:
+  - code/visualizations/enigma.html
+  - code/visualizations/rsa.html
+  - figures/12-public-key-signature.svg
 - date: '2026-11-12'
   kind: teaching
   cards:
@@ -129,6 +179,9 @@ sessions:
   - topic:transport-addressing
   - topic:congestion-flow-control
   - topic:iot-sensing
+  resources:
+  - code/visualizations/packet_routing.html
+  - figures/11-network-encapsulation.svg
 - date: '2026-11-16'
   kind: teaching
   cards: []
@@ -144,6 +197,13 @@ sessions:
   - topic:relational-set-join
   - topic:selection-pushdown
   - topic:chart-selection
+  resources:
+  - code/examples/13_database.py
+  - code/examples/15_visualization.py
+  - code/labs/lab-05-database
+  - code/visualizations/query-chart.html
+  - figures/13-relational-query.svg
+  - figures/15-chart-selection.svg
 - date: '2026-11-26'
   kind: teaching
   cards:
@@ -154,6 +214,12 @@ sessions:
   - topic:apriori-pruning
   - topic:kmeans
   - topic:dbscan
+  resources:
+  - code/examples/14_clustering.py
+  - code/labs/lab-06-clustering
+  - code/visualizations/apriori.html
+  - code/visualizations/clustering.html
+  - figures/14-clustering-comparison.svg
 - date: '2026-11-30'
   # 影响力传播转为课后自愿选读，入口见推荐系统卡片的延伸视角。
   kind: teaching
@@ -167,6 +233,8 @@ sessions:
   - topic:holdout-evaluation
   - topic:content-based-recommendation
   - topic:collaborative-filtering
+  resources:
+  - code/visualizations/holdout-error.html
 - date: '2026-12-07'
   kind: teaching
   cards:
@@ -180,6 +248,13 @@ sessions:
   - topic:reinforcement-learning
   - topic:data-split
   - topic:gradient-descent-step
+  resources:
+  - code/examples/17_generalization.py
+  - code/examples/18_model_evaluation.py
+  - code/labs/lab-07-machine-learning
+  - code/visualizations/linear-neuron.html
+  - figures/17-neural-learning.svg
+  - figures/18-evaluation-pipeline.svg
 - date: '2026-12-10'
   # CNN 机制与计算集中至 12-14 的计算机视觉课。
   kind: teaching
@@ -193,6 +268,14 @@ sessions:
   - topic:self-attention
   - topic:autoregressive-generation
   - topic:pretrain-finetune
+  resources:
+  - code/examples/21_ngram.py
+  - code/labs/lab-08-language-model
+  - code/visualizations/perceptron-xor.html
+  - code/visualizations/rnn-music-transfer.html
+  - code/visualizations/causal-attention.html
+  - figures/20-rnn-asr.svg
+  - figures/21-language-model-evolution.svg
 - date: '2026-12-14'
   # CNN 机制与计算集中在本讲，神经网络卡片支持复习。
   kind: teaching
@@ -205,6 +288,10 @@ sessions:
   - topic:convolution-layer
   - topic:cnn-forward-pipeline
   - topic:vision-task-outputs
+  resources:
+  - code/visualizations/image-filtering.html
+  - code/visualizations/cnn-convolution.html
+  - figures/18-convolution.svg
 - date: '2026-12-21'
   kind: teaching
   cards:
@@ -212,6 +299,9 @@ sessions:
   - rag-tool-agents
   - multimodal-models
   topics: []
+  resources:
+  - code/examples/20_rag_pipeline.py
+  - figures/20-rag-agent-loop.svg
 - date: '2026-12-24'
   kind: project
   cards: []

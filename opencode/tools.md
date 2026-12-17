@@ -39,7 +39,7 @@
 }
 ```
 
-已有用户配置时，只把 `bailian-course` 合并到现有 `provider` 对象，不覆盖其他个人设置。API Key 不写在 JSON 中；在仓库根目录启动 OpenCode 后输入 `/connect`，选择 **Other**，使用 `bailian-course` 作为 Provider ID，再按提示保存密钥。输入 `/models` 选择 `Qwen3.8 Max`，用 `/start L01` 和 `/learn L01` 分别验证课程命令、知识库检索与 skill 加载。
+已有用户配置时，只把 `bailian-course` 合并到现有 `provider` 对象，不覆盖其他个人设置。API Key 不写在 JSON 中；在仓库根目录启动 OpenCode 后输入 `/connect`，选择 **Other**，使用 `bailian-course` 作为 Provider ID，再按提示保存密钥。输入 `/models` 选择 `Qwen3.8 Max`，用 `/start 第1讲` 和 `/learn 第1讲` 分别验证课程命令、知识库检索与 skill 加载。
 
 本例是普通百炼 API，默认按量调用。API Key、地域与 Base URL 必须匹配；Coding Plan 的专属密钥和地址不能用于本例。获取密钥、用量与定价分别见[百炼 API Key 文档](https://help.aliyun.com/zh/model-studio/get-api-key)、[模型用量文档](https://help.aliyun.com/zh/model-studio/model-usage-statistics)和[模型价格](https://help.aliyun.com/zh/model-studio/model-pricing)。配置格式见 [OpenCode 用户配置](https://opencode.ai/docs/config/)与[自定义提供商](https://opencode.ai/docs/providers/#custom-provider)。以上链接与示例最后核验于 2026-09-12。
 

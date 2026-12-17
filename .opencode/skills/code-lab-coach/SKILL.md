@@ -13,8 +13,8 @@ metadata:
 
 ## 资源定位与执行
 
-- 学生给出讲次时，优先用 grep 在 `opencode/lecture-runtime-index.jsonl` 精确匹配 `"id":"LNN"`，一次取得 example、Lab、visualization、figure 与必要卡片；给出主题时先在该文件做一次关键词检索，只有结果不唯一或缺失时才读 `opencode/knowledge.md` 或 `docs/curriculum/lecture-card-map.yaml` 的必要片段。不得按编号猜资源。
-- 默认只使用核心 `examples / labs / visualizations`；`extension_visualizations` 只在学生完成核心任务或主动深入时使用。
+- 讲次定位：学生说“第 N 讲”（含“第 五 讲”“第5讲”等写法）或日期时，用指定 `path` 的 grep 在 `opencode/lecture-runtime-index.jsonl` 精确匹配 `"id":"第N讲"` 或 `"date":"MM-DD"`，只读这一行。学生写 `LNN` 时按实际第 N 讲理解，回复第一句说明“按第 N 讲（日期 主题）理解”；N 大于 19 时请学生改用日期或主题。`L01`–`L21` 学习蓝图、卡片 `lecture_refs` 与 `SlideNN` 都不是实际讲次，不用它们定位。这一行一次给出该讲的 example、Lab、visualization、figure 与卡片。给出主题时先在该文件做一次关键词检索，只有结果不唯一或缺失时才读 `opencode/knowledge.md` 的必要片段。不得按编号猜资源。
+- 只用该讲一行列出的 `examples / labs / visualizations / figures`；该讲没有代码资源时（如第 1、10 讲）用卡片主动任务，不借用其他讲的资源。多带图灵机等页面在索引中标注为选学时，只在学生完成核心任务或主动深入时使用。
 - Lab 默认是形成性学习资源，不等于正式作业。开始 Lab 前按需读取 `code/labs/catalog.json` 中该项的 `assignment_links`；为空表示仓库没有公开作业关联，但教师正式作业说明始终优先。
 - 本机学习智能体只读课程代码，不执行、不复制、不编辑 Python；学生代码保存在 PAI-DSW 的 `/mnt/workspace/CS0502/student-work/`。
 - 运行前先确认学生已经打开并执行 `notebooks/modelscope/CS0502-quickstart.ipynb`。云端只使用下列 helper：

@@ -1,4 +1,4 @@
-"""L15：保持检测性能不变，观察基率如何改变阳性预测值。"""
+"""选学（未授课）：保持检测性能不变，观察基率如何改变阳性预测值。"""
 
 
 def expected_confusion_matrix(population, prevalence, sensitivity, specificity):

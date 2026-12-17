@@ -211,36 +211,25 @@ def test_lecture_card_map_covers_21_lectures_and_resolves_resources():
         learned_core.update(ordered_core)
 
 
-def test_runtime_index_matches_the_curriculum_mapping():
-    mapping = (ROOT / "docs" / "curriculum" / "lecture-card-map.yaml").read_text(encoding="utf-8")
-    status = re.search(r"^status:\s*(\S+)$", mapping, re.MULTILINE).group(1)
-    lecture_matches = list(re.finditer(r"^  - id: (L\d{2})$", mapping, re.MULTILINE))
-    indexed = [
-        json.loads(line)
-        for line in (ROOT / "opencode" / "lecture-runtime-index.jsonl").read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    assert [item["id"] for item in indexed] == [match.group(1) for match in lecture_matches]
+def test_runtime_index_follows_the_nineteen_lectures():
+    import importlib.util
 
-    list_fields = (
-        "core_cards",
-        "supporting_cards",
-        "examples",
-        "labs",
-        "visualizations",
-        "extension_visualizations",
-        "figures",
-    )
-    for index, match in enumerate(lecture_matches):
-        end = lecture_matches[index + 1].start() if index + 1 < len(lecture_matches) else len(mapping)
-        section = mapping[match.start():end]
-        item = indexed[index]
-        assert item["mapping_status"] == status
-        assert item["title"] == re.search(r"^    title:\s*(.+)$", section, re.MULTILINE).group(1)
-        for field in list_fields:
-            raw = re.search(rf"^    {field}:\s*\[(.*)\]$", section, re.MULTILINE)
-            expected = [value.strip() for value in raw.group(1).split(",") if value.strip()] if raw else []
-            assert item[field] == expected, f"{item['id']} {field}"
+    spec = importlib.util.spec_from_file_location("build_knowledge_graph", ROOT / "tools" / "build_knowledge_graph.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    index_path = ROOT / "opencode" / "lecture-runtime-index.jsonl"
+    expected = builder.lecture_index(builder.build_graph(ROOT))
+    assert index_path.read_text(encoding="utf-8") == expected, "运行 uv run python tools/build_knowledge_graph.py --lecture-index 重新生成"
+
+    indexed = [json.loads(line) for line in expected.splitlines()]
+    assert [item["id"] for item in indexed] == [f"第{number}讲" for number in range(1, 20)]
+    for item in indexed:
+        assert item["cards"], item["id"]
+        for card in item["cards"]:
+            assert (ROOT / "docs" / "cards" / f"{card}.md").exists(), card
+        for field, folder in (("examples", "code/examples"), ("labs", "code/labs"), ("visualizations", "code/visualizations"), ("figures", "figures")):
+            for name in item[field]:
+                assert (ROOT / folder / name).exists(), f"{item['id']} {field}: {name}"
 
 
 def test_lab_catalog_is_formative_and_covers_every_lab():
@@ -256,9 +245,10 @@ def test_lab_catalog_is_formative_and_covers_every_lab():
     mapping = (ROOT / "docs" / "curriculum" / "lecture-card-map.yaml").read_text(encoding="utf-8")
     mapped_labs = set(re.findall(r"lab-\d{2}-[a-z0-9-]+", mapping))
     assert set(catalog_ids) == mapped_labs
+    indexed = [json.loads(line) for line in (ROOT / "opencode" / "lecture-runtime-index.jsonl").read_text(encoding="utf-8").splitlines()]
     for item in catalog["labs"]:
         assert item["role"] == "formative"
-        assert item["lecture_refs"]
+        assert item["lecture_refs"] == [lecture["id"] for lecture in indexed if item["id"] in lecture["labs"]], item["id"]
         assert isinstance(item["assignment_links"], list)
         for link in item["assignment_links"]:
             assert set(link) == {"assignment", "usage", "note"}
@@ -466,12 +456,15 @@ def test_opencode_learning_surface_is_complete_and_index_first():
 
     assessment_skill = (ROOT / ".opencode" / "skills" / "assessment-practice" / "SKILL.md").read_text(encoding="utf-8")
     assert "先读取 `opencode/knowledge.md`" in assessment_skill
-    assert "docs/curriculum/lecture-card-map.yaml" in assessment_skill
+    assert "opencode/lecture-runtime-index.jsonl" in assessment_skill
     for question_type in ("概念比较", "状态追踪", "代码调试", "工程迁移"):
         assert question_type in assessment_skill
     for skill_name in ("guided-learning", "code-lab-coach", "retrieval-review"):
         text = (ROOT / ".opencode" / "skills" / skill_name / "SKILL.md").read_text(encoding="utf-8")
-        assert "docs/curriculum/lecture-card-map.yaml" in text, skill_name
+        assert "opencode/lecture-runtime-index.jsonl" in text, skill_name
+    # 智能体按实际 19 讲定位，不再读取 21 讲学习蓝图。
+    for path in [*(ROOT / ".opencode").rglob("*.md"), ROOT / "opencode" / "knowledge.md", ROOT / "opencode" / "AGENTS.md"]:
+        assert "lecture-card-map" not in path.read_text(encoding="utf-8"), path
     code_skill = (ROOT / ".opencode" / "skills" / "code-lab-coach" / "SKILL.md").read_text(encoding="utf-8")
     assert "opencode/lecture-runtime-index.jsonl" in code_skill
     assert "[CS0502_RESULT]" in code_skill
@@ -526,7 +519,7 @@ def test_pi_reuses_course_resources_with_a_read_only_project_adapter():
     guide = (ROOT / "docs" / "pi-student-guide.md").read_text(encoding="utf-8")
     assert ".pi/settings.json" in guide
     assert ".pi/extensions/course-tutor.ts" in guide
-    assert "/start L01" in guide
+    assert "/start 第1讲" in guide
     assert "pi --no-context-files --no-skills --no-prompt-templates --no-extensions" in guide
     assert "-e .pi/extensions/course-tutor.ts" in guide
     assert "只读" in guide

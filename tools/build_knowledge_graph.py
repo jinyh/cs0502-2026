@@ -28,6 +28,9 @@ GROUPS = [
     ("vision", "计算机视觉", "智能思维"),
 ]
 GROUP_PILLAR = {key: pillar for key, _, pillar in GROUPS}
+# 每讲资源只能来自这些目录；智能体的 /demo、/lab 按目录区分资源类型。
+LECTURE_RESOURCE_DIRS = ("code/examples/", "code/labs/", "code/visualizations/", "figures/")
+LECTURE_INDEX = "opencode/lecture-runtime-index.jsonl"
 
 
 def require(condition, message):
@@ -226,14 +229,14 @@ def build_graph(root=ROOT):
 
     schedule_path = "docs/course/schedule.md"
     schedule = (root / schedule_path).read_text(encoding="utf-8")
-    rows = re.findall(r"^\|\s*\d+\s*\|\s*(\d\d-\d\d)\s+[^|]+\|\s*([^|]+)\|", schedule, re.M)
+    rows = re.findall(r"^\|\s*\d+\s*\|\s*(\d\d-\d\d)\s+[^|]+\|\s*([^|]+)\|\s*([^|]*)\|", schedule, re.M)
     session_data = load_yaml(base / "sessions.yaml")
     session_mapping = {s["date"]: s for s in session_data["sessions"]}
     require(len(session_mapping) == len(session_data["sessions"]), "课次映射日期重复")
-    require(set(session_mapping) == {"2026-" + date for date, _ in rows}, "课次映射与教学日历日期不一致")
+    require(set(session_mapping) == {"2026-" + date for date, _, _ in rows}, "课次映射与教学日历日期不一致")
     sessions = []
     # 只导出 19 讲实际授课；停课与小组项目课只做日期一致性校验，不进入复习视图。
-    for date, title in rows:
+    for date, title, content in rows:
         date = "2026-" + date
         item = session_mapping[date]
         require(item["kind"] in {"teaching", "project"}, "未知课次类型")
@@ -242,9 +245,13 @@ def build_graph(root=ROOT):
         selected_topics = item.get("topics", [])
         require(set(selected_topics) <= {n["id"] for n in nodes if n["level"] == "topic"}, "未知课次知识点")
         if item["kind"] == "project" or "停课" in title:
-            require(not selected and not selected_topics, f"{date} 不是授课课次，不映射复习内容")
+            require(not selected and not selected_topics and not item.get("resources"), f"{date} 不是授课课次，不映射复习内容")
             continue
-        sessions.append(dict(id="session:" + date, lecture=len(sessions) + 1, date=date, title=title.strip(), cards=selected, topics=selected_topics, source=schedule_path, mapping_status=session_data["status"]))
+        resources = item.get("resources", [])
+        for path in resources:
+            require((root / path).exists() and path.startswith(LECTURE_RESOURCE_DIRS), f"{date} 资源不存在或不可运行: {path}")
+        content = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", content).strip()
+        sessions.append(dict(id="session:" + date, lecture=len(sessions) + 1, date=date, title=title.strip(), content=content, cards=selected, topics=selected_topics, resources=resources, source=schedule_path, mapping_status=session_data["status"]))
         for node in nodes:
             if node["id"] in selected or node["id"] in selected_topics:
                 node["session_ids"].append("session:" + date)
@@ -268,6 +275,18 @@ def build_graph(root=ROOT):
     return graph
 
 
+def lecture_index(graph):
+    """智能体使用的 19 讲单行索引：按实际讲次定位卡片、知识点与可运行资源。"""
+    # 卡片输出文件名（不含 .md），智能体据此直接打开 docs/cards/<名>.md。
+    card_file = {n["id"]: Path(n["sources"][0]).stem for n in graph["nodes"] if n["level"] == "card"}
+    lines = []
+    for s in graph["sessions"]:
+        names = {key: [Path(p).name for p in s["resources"] if p.startswith(prefix)] for key, prefix in (("examples", "code/examples/"), ("labs", "code/labs/"), ("visualizations", "code/visualizations/"), ("figures", "figures/"))}
+        item = dict(id=f"第{s['lecture']}讲", lecture=s["lecture"], date=s["date"][5:], title=s["title"], content=s["content"], cards=[card_file[c] for c in s["cards"]], topics=s["topics"], **names)
+        lines.append(json.dumps(item, ensure_ascii=False, separators=(",", ":")))
+    return "\n".join(lines) + "\n"
+
+
 def write_graph(destination, root=ROOT):
     graph = build_graph(root)
     destination = Path(destination)
@@ -279,6 +298,9 @@ def write_graph(destination, root=ROOT):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "website/src/assets/data/course-graph.json")
+    parser.add_argument("--lecture-index", action="store_true", help=f"同时重写 {LECTURE_INDEX}")
     args = parser.parse_args()
     result = write_graph(args.output)
+    if args.lecture_index:
+        (ROOT / LECTURE_INDEX).write_text(lecture_index(result), encoding="utf-8")
     print(f"知识图谱：{len(result['nodes'])} 个节点，{len(result['edges'])} 条关系，{len(result['sessions'])} 次课")

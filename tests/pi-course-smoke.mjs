@@ -91,8 +91,8 @@ try {
   assert.equal(report.adapted.extensionErrors, 0);
   assert.equal(report.adapted.diagnostics.length, 0);
   for (const template of loader.getPrompts().prompts) {
-    const expanded = expandPromptTemplate(`/${template.name} L05 图遍历`, loader.getPrompts().prompts);
-    assert.ok(expanded.includes("L05 图遍历"));
+    const expanded = expandPromptTemplate(`/${template.name} 第5讲 图遍历`, loader.getPrompts().prompts);
+    assert.ok(expanded.includes("第5讲 图遍历"));
     assert.ok(!expanded.includes("$ARGUMENTS"));
     assert.ok(!expanded.includes("agent: course-tutor"));
   }
@@ -119,9 +119,9 @@ try {
     report.model = model.id;
     report.thinking = "off";
     const cases = [
-      ["start", "/start L06。我不启用学习记录。"],
-      ["learn", "/learn L15"],
-      ["demo", "/demo L05 图遍历"],
+      ["start", "/start 第6讲。我不启用学习记录。"],
+      ["learn", "/learn 第15讲"],
+      ["demo", "/demo 第5讲 图遍历"],
       ["lab", "/lab lab-02-graph"],
     ];
     for (const [name, prompt] of cases) {

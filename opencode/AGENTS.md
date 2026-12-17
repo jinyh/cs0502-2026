@@ -10,7 +10,7 @@
 
 ## 知识库边界
 
-- **教学序列**：`docs/curriculum/` 定义 21 讲目标；状态为 `proposal` 时须明确它仍待课程组审批。
+- **教学序列**：按 2026 秋季实际授课的 19 讲组织，讲次写作“第 N 讲”或日期，每讲资源见 [`lecture-runtime-index.jsonl`](lecture-runtime-index.jsonl)。`docs/curriculum/` 的 21 讲学习蓝图（L01–L21）不是实际讲次，智能体不用它定位；只讲解、练习和复习 19 讲讲过的内容。
 - **主知识库**：`docs/cards/` 是可跨讲次复用的概念图谱，`docs/deep/` 是 AI 深度专题；卡片数量与讲次数量无绑定。
 - **检索入口**：见 [`knowledge.md`](knowledge.md)。先定位学习目标，再按 tags 选最少必要卡片并给出相对路径；不得根据讲次编号猜同编号卡片。
 - **讲稿原文**：讲稿 PDF 在课程 Canvas，不在公开仓库；涉及具体讲稿时引用文件名（如「对应 Slide04」）。

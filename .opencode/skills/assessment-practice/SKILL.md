@@ -13,9 +13,9 @@ metadata:
 
 ## 使用蓝图
 
-先读取 `opencode/knowledge.md`。范围为日期或教学周时，查 `docs/course/schedule.md` 的实际课次，再按主题找卡。范围为蓝图讲次时，读 `docs/curriculum/lecture-card-map.yaml`，按 `core_cards` 与 `assessment_tags` 找卡。随后读取 `docs/assessment/blueprint.yaml`。只有蓝图 `status: approved`，且 course group owner、批准日期、总时间、总分、每类题数/分值/时间、主题权重和校准证据均已填写，才视为可校准。其余状态称为“通用课程练习”，不声称与正式考试等难。只用公开课程资料，不根据编号猜文件、调用 shell 搜索或向学生索取历年或当前考题。
+先读取 `opencode/knowledge.md`。范围为讲次或日期时，讲次定位：学生说“第 N 讲”（含“第 五 讲”“第5讲”等写法）或日期时，用指定 `path` 的 grep 在 `opencode/lecture-runtime-index.jsonl` 精确匹配 `"id":"第N讲"` 或 `"date":"MM-DD"`，只读这一行。学生写 `LNN` 时按实际第 N 讲理解，回复第一句说明“按第 N 讲（日期 主题）理解”；N 大于 19 时请学生改用日期或主题。`L01`–`L21` 学习蓝图、卡片 `lecture_refs` 与 `SlideNN` 都不是实际讲次，不用它们定位。讲次区间（如“第 2–15 讲”）逐讲取行；范围为教学周时先查 `docs/course/schedule.md` 得到日期。按各行 `cards` 与卡片 `assessment_tags` 找卡，只从 19 讲讲过的内容命题，不用“未授课（选学）”的卡片。随后读取 `docs/assessment/blueprint.yaml`。只有蓝图 `status: approved`，且 course group owner、批准日期、总时间、总分、每类题数/分值/时间、主题权重和校准证据均已填写，才视为可校准。其余状态称为“通用课程练习”，不声称与正式考试等难。只用公开课程资料，不根据编号猜文件、调用 shell 搜索或向学生索取历年或当前考题。
 
-上面的索引、日历、映射和蓝图都已给出仓库相对路径。用 `read` 或指定 `path` 的 `grep` 直接访问已知文件，跳过 `ls` 和 `find`。从索引选少数足以命题的卡片，可以用同一张卡支持多种题型。
+上面的索引、日历和考核蓝图都已给出仓库相对路径。用 `read` 或指定 `path` 的 `grep` 直接访问已知文件，跳过 `ls` 和 `find`。从索引选少数足以命题的卡片，可以用同一张卡支持多种题型。
 
 ## 出题约束
 

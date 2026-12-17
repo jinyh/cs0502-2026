@@ -1,4 +1,4 @@
-"""L09：枚举两个非原子“读—写”加一操作的合法交错。"""
+"""第 9 讲：枚举两个非原子“读—写”加一操作的合法交错。"""
 
 
 def valid_schedules(prefix=(), remaining=("A-read", "A-write", "B-read", "B-write")):
