@@ -33,8 +33,8 @@ async function initialize() {
   const search=el('input');search.type='search';search.placeholder='搜索名称、英文或别名';search.setAttribute('aria-label','搜索知识点');
   search.addEventListener('input',()=>{state.query=search.value;state.selected='';render();});
   const pillar=select('思维支柱',[['','全部思维'],...graph.pillars.map(p=>[p,p])],v=>{state.pillar=v;state.selected='';render();});
-  const sessions=select('实际课次',[['','全部实际课次'],...graph.sessions.map((s,i)=>[s.id,`${i+1}. ${s.date.slice(5)} ${s.title}`])],v=>{state.session=v;state.selected='';render();});
-  toolbar.append(label('查看',levelSelect),label('查找',search),label('思维',pillar),label('2026 实际课程',sessions));root.append(toolbar);
+  const sessions=select('实际课次',[['','全部 19 讲'],...graph.sessions.map(s=>[s.id,`第 ${s.lecture} 讲 · ${s.date.slice(5)} ${s.title}`])],v=>{state.session=v;state.selected='';render();});
+  toolbar.append(label('查看',levelSelect),label('查找',search),label('思维',pillar),label('2026 授课（19 讲）',sessions));root.append(toolbar);
   const options=el('div','','kg-options');
   const group=select('重点主题',[['','全部重点主题'],...graph.groups.filter(g=>graph.nodes.some(n=>n.group===g.id)).map(g=>[g.id,g.title])],v=>{state.group=v;state.card='';state.selected='';render();});
   const related=el('input');related.type='checkbox';related.addEventListener('change',()=>{state.related=related.checked;render();});
@@ -143,9 +143,8 @@ async function initialize() {
     detail.append(el('h3','阅读与动手验证'));
     const resources=el('ul');node.resources.forEach(r=>{const li=el('li'),a=el('a',`${r.kind} · ${r.title}`);a.href=new URL(r.url,siteBase).href;li.append(a);resources.append(li);});detail.append(resources);
     detail.append(el('h3','课程位置'));
-    const schedule=node.session_ids.map(id=>graph.sessions.find(s=>s.id===id));detail.append(el('p',schedule.length?schedule.map(s=>`${s.date.slice(5)} ${s.title}${s.kind==='project'?'（综合应用）':''}`).join('；'):'未映射到实际课次，作为可选拓展。'));
-    detail.append(el('p','课次关联是补充阅读建议，不代表必读清单。','kg-hint'));
-    const blueprint=el('details');blueprint.append(el('summary',`补充蓝图 · ${graph.blueprint.status==='approved'?'已批准':'提案'}（${node.blueprint_refs.length} 讲关联）`));node.blueprint_refs.forEach(id=>{const l=graph.blueprint.lectures.find(l=>l.id===id);blueprint.append(el('p',`${id} ${l.title}`));});detail.append(blueprint);
+    const schedule=node.session_ids.map(id=>graph.sessions.find(s=>s.id===id));detail.append(el('p',schedule.length?schedule.map(s=>`第 ${s.lecture} 讲 · ${s.date.slice(5)} ${s.title}`).join('；'):'未映射到授课讲次。'));
+    detail.append(el('p','按讲稿实际讲授内容关联，不代表正式考试范围。','kg-hint'));
     detail.append(el('p',`内容状态：${node.status==='ai-reviewed'?'已做 AI 审核，未等同教师批准':node.status==='stable'?'已记录人工审核':'待审核'}；新增自测及课次映射待教师复核。`,'kg-hint'));
     const share=button('复制此节点链接',async()=>{const url=new URL(location.href);url.hash=`node=${encodeURIComponent(node.id)}`;try{await navigator.clipboard.writeText(url.href);status.textContent='节点链接已复制。';}catch{const field=el('input');field.value=url.href;field.readOnly=true;field.setAttribute('aria-label','节点分享链接');detail.append(field);field.focus();field.select();status.textContent='请复制已选中的节点链接。';}});detail.append(share);
   }
@@ -191,9 +190,9 @@ async function initialize() {
     }
     if(!state.group){
       const covered=new Set(graph.nodes.filter(n=>n.level==='topic').flatMap(n=>n.session_ids));
-      const rest=graph.sessions.filter(s=>s.kind==='teaching'&&!covered.has(s.id)&&s.cards.length);
+      const rest=graph.sessions.filter(s=>!covered.has(s.id)&&s.cards.length);
       if(rest.length){sheet.append(el('h3','其余课次 · 概览卡自测'));sheet.append(el('p','这些课次尚未细化为知识点，先用概览卡自测检查；不代表考试范围。','kg-hint'));
-        rest.forEach(s=>{sheet.append(el('h4',`${s.date.slice(5)} ${s.title}`));s.cards.forEach(id=>{const n=byId.get(id);const item=el('div','','kg-sheet-item');item.append(el('p',`${n.title}：${n.self_check.prompt}`));item.append(state.reference?el('p',`核对：${n.self_check.answer}`):el('p','我的作答：','kg-blank'));sheet.append(item);});});}
+        rest.forEach(s=>{sheet.append(el('h4',`第 ${s.lecture} 讲 · ${s.date.slice(5)} ${s.title}`));s.cards.forEach(id=>{const n=byId.get(id);const item=el('div','','kg-sheet-item');item.append(el('p',`${n.title}：${n.self_check.prompt}`));item.append(state.reference?el('p',`核对：${n.self_check.answer}`):el('p','我的作答：','kg-blank'));sheet.append(item);});});}
     }
     return sheet;
   }

@@ -35,15 +35,16 @@ def parents(graph, target, hard_only=False):
 
 def test_full_course_coverage_and_legacy_identifiers(graph):
     cards = [n for n in graph["nodes"] if n["level"] == "card"]
-    assert len(cards) == 46
+    assert len(cards) == 38
     assert sum(n["kind"] == "anchor" for n in cards) == 21
+    assert not {"ai-security", "distributed-systems", "hci-accessibility", "ext-search-hashing"} & {n["id"] for n in cards}
     ids = {n["id"] for n in cards}
     assert "algorithm-complexity" in ids and "ext-complexity" not in ids
     assert "boolean-logic" in ids and "ext-logic-boolean" not in ids
     assert "08-turing-machine" in ids
     assert len([n for n in graph["nodes"] if n["level"] == "topic"]) == 83
     prerequisites = [e for e in graph["edges"] if e["type"] == "prerequisite" and e.get("origin") == "card-metadata"]
-    assert len(prerequisites) == 84
+    assert len(prerequisites) == 60
     for node in cards:
         assert node["self_check"]["status"] == "needs-review"
 
@@ -61,12 +62,12 @@ def test_teaching_paths_do_not_turn_suggestions_or_resources_into_requirements(g
     assert "未观察到停机" in by_id["topic:halting"]["self_check"]["answer"]
 
 
-def test_calendar_and_blueprint_are_distinct(graph):
-    assert len(graph["sessions"]) == 22
-    assert len(graph["blueprint"]["lectures"]) == 21
-    assert graph["blueprint"]["status"] == "proposal"
-    projects = [s for s in graph["sessions"] if s["kind"] == "project"]
-    assert [s["date"] for s in projects] == ["2026-12-24", "2026-12-28"]
+def test_graph_follows_the_nineteen_lectures(graph):
+    assert [s["lecture"] for s in graph["sessions"]] == list(range(1, 20))
+    dates = [s["date"] for s in graph["sessions"]]
+    assert "2026-11-16" not in dates and "2026-12-24" not in dates and "2026-12-28" not in dates
+    assert "blueprint" not in graph and not any("blueprint_refs" in n for n in graph["nodes"])
+    assert all(n["session_ids"] for n in graph["nodes"])
     assert not any(e["source"].startswith("session:") or e["target"].startswith("session:") for e in graph["edges"])
     by_id = {n["id"]: n for n in graph["nodes"]}
     assert by_id["topic:bfs"]["session_ids"] == ["session:2026-10-12"]

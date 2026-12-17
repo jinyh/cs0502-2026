@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 from graphlib import CycleError, TopologicalSorter
 import hashlib
 import json
@@ -138,13 +137,11 @@ def validate_graph(graph, root=ROOT):
         require(set(options) <= topic_ids, f"{item['id']} 选项必须是知识点")
         require(item.get("answer") in options, f"{item['id']} 答案不在选项中")
     session_ids = {s["id"] for s in graph["sessions"]}
-    blueprint_ids = {b["id"] for b in graph["blueprint"]["lectures"]}
     require(len(session_ids) == len(graph["sessions"]), "实际课次重复")
-    require(len(blueprint_ids) == len(graph["blueprint"]["lectures"]), "蓝图讲次重复")
-    require(not session_ids & blueprint_ids, "实际课次与蓝图编号混用")
+    require([s["lecture"] for s in graph["sessions"]] == list(range(1, len(graph["sessions"]) + 1)), "讲次编号不连续")
     for node in nodes:
+        require(node["session_ids"], f"{node['id']} 未映射到任何一讲")
         require(set(node["session_ids"]) <= session_ids, "未知实际课次")
-        require(set(node["blueprint_refs"]) <= blueprint_ids, "未知蓝图讲次")
 
 
 def build_graph(root=ROOT):
@@ -187,17 +184,6 @@ def build_graph(root=ROOT):
         require(value in aliases, f"未知卡片引用: {value}")
         return aliases[value]
 
-    mapping_path = "docs/curriculum/lecture-card-map.yaml"
-    mapping = load_yaml(root / mapping_path)
-    blueprint = {"status": mapping["status"], "source": mapping_path, "lectures": []}
-    refs = defaultdict(list)
-    for lecture in mapping["lectures"]:
-        groups = {role: [resolve(v) for v in lecture.get(role + "_cards", [])] for role in ("core", "supporting", "preview", "extension")}
-        blueprint["lectures"].append({"id": lecture["id"], "title": lecture["title"], "cards": groups})
-        for role, values in groups.items():
-            for ident in values:
-                refs[ident].append(lecture["id"])
-
     for ident, (path, text, meta) in cards.items():
         require(path.stem in checks, f"缺少卡片自测: {path.stem}")
         heading = re.search(r"^# (.+)$", text, re.M)[1]
@@ -215,7 +201,7 @@ def build_graph(root=ROOT):
                 resources.append((path.parent / target).resolve().relative_to(root.resolve()).as_posix())
         pillars = meta.get("thinking_pillars", [meta.get("thinking_pillar")])
         pillars = ["课程入口" if p == "meta" else p for p in pillars]
-        nodes.append(dict(id=ident, level="card", kind="anchor" if re.match(r"^\d{2}-", path.stem) else "semantic", title=meta["title"], english=english[1], aliases=meta.get("aliases", []), summary=summary(text), pillars=pillars, learning_objectives=meta["learning_objectives"], status=meta["status"], self_check=check, sources=sources, resources=[resource(v) for v in dict.fromkeys(resources)], blueprint_refs=sorted(set(refs[ident])), session_ids=[]))
+        nodes.append(dict(id=ident, level="card", kind="anchor" if re.match(r"^\d{2}-", path.stem) else "semantic", title=meta["title"], english=english[1], aliases=meta.get("aliases", []), summary=summary(text), pillars=pillars, learning_objectives=meta["learning_objectives"], status=meta["status"], self_check=check, sources=sources, resources=[resource(v) for v in dict.fromkeys(resources)], session_ids=[]))
         for parent in meta.get("prerequisites", []):
             edges.append(dict(source=resolve(parent), target=ident, type="prerequisite", strength="hard", reason=f"来自《{meta['title']}》的 prerequisites 声明；原卡未逐条解释先修理由。", sources=sources, status=meta["status"], origin="card-metadata"))
     require(set(checks) == {p.stem for p, _, _ in cards.values()}, "卡片自测存在过期记录")
@@ -233,7 +219,7 @@ def build_graph(root=ROOT):
         card_ids = [resolve(v) for v in topic["cards"]]
         sources = [cards[c][0].relative_to(root).as_posix() for c in card_ids]
         node = dict(topic)
-        node.update(level="topic", kind="concept", aliases=topic.get("aliases", []), pillars=[GROUP_PILLAR.get(topic.get("group"), "计算思维")], sources=sources, cards=card_ids, resources=[resource(p) for p in dict.fromkeys(sources + topic["resources"])], blueprint_refs=sorted({ref for c in card_ids for ref in by_id[c]["blueprint_refs"]}), session_ids=[], self_check={**topic["self_check"], "status": topic["status"]})
+        node.update(level="topic", kind="concept", aliases=topic.get("aliases", []), pillars=[GROUP_PILLAR.get(topic.get("group"), "计算思维")], sources=sources, cards=card_ids, resources=[resource(p) for p in dict.fromkeys(sources + topic["resources"])], session_ids=[], self_check={**topic["self_check"], "status": topic["status"]})
         nodes.append(node)
         links.extend({"source": node["id"], "target": c, "type": "explained_by"} for c in card_ids)
     edges.extend(load_yaml(base / "relations.yaml")["relations"])
@@ -246,6 +232,7 @@ def build_graph(root=ROOT):
     require(len(session_mapping) == len(session_data["sessions"]), "课次映射日期重复")
     require(set(session_mapping) == {"2026-" + date for date, _ in rows}, "课次映射与教学日历日期不一致")
     sessions = []
+    # 只导出 19 讲实际授课；停课与小组项目课只做日期一致性校验，不进入复习视图。
     for date, title in rows:
         date = "2026-" + date
         item = session_mapping[date]
@@ -254,14 +241,29 @@ def build_graph(root=ROOT):
         selected = [resolve(v) for v in item["cards"]]
         selected_topics = item.get("topics", [])
         require(set(selected_topics) <= {n["id"] for n in nodes if n["level"] == "topic"}, "未知课次知识点")
-        sessions.append(dict(id="session:" + date, date=date, title=title.strip(), kind=item["kind"], cards=selected, topics=selected_topics, source=schedule_path, mapping_status=session_data["status"]))
+        if item["kind"] == "project" or "停课" in title:
+            require(not selected and not selected_topics, f"{date} 不是授课课次，不映射复习内容")
+            continue
+        sessions.append(dict(id="session:" + date, lecture=len(sessions) + 1, date=date, title=title.strip(), cards=selected, topics=selected_topics, source=schedule_path, mapping_status=session_data["status"]))
         for node in nodes:
             if node["id"] in selected or node["id"] in selected_topics:
                 node["session_ids"].append("session:" + date)
-    input_paths.update([mapping_path, schedule_path])
+    # 讲座之外的卡片不进入复习视图：只保留映射到某一讲的卡片，并同步裁剪关系与对应。
+    kept = {n["id"] for n in nodes if n["level"] == "topic" or n["session_ids"]}
+    for node in nodes:
+        if node["level"] == "topic":
+            dropped = {cards[c][0].relative_to(root).as_posix() for c in node["cards"] if c not in kept}
+            node["cards"] = [c for c in node["cards"] if c in kept]
+            require(node["cards"], f"{node['id']} 没有对应的授课卡片")
+            node["sources"] = [s for s in node["sources"] if s not in dropped]
+            node["resources"] = [r for r in node["resources"] if r["path"] not in dropped]
+    nodes = [n for n in nodes if n["id"] in kept]
+    edges = [e for e in edges if e["source"] in kept and e["target"] in kept]
+    links = [l for l in links if l["target"] in kept]
+    input_paths.add(schedule_path)
     input_paths.update(p.relative_to(root).as_posix() for p in base.glob("*.yaml"))
     input_paths.add("tools/build_knowledge_graph.py")
-    graph = dict(schema_version=1, title="CS0502 课程知识图谱", pillars=PILLARS, nodes=nodes, edges=edges, resource_links=links, sessions=sessions, groups=[{"id": key, "title": title, "pillar": pillar} for key, title, pillar in GROUPS], contrasts=load_yaml(base / "contrasts.yaml")["contrasts"], session_mapping_note=session_data["note"], blueprint=blueprint, attribution={"inspiration": "https://github.com/withmarbleapp/os-taxonomy", "note": "借鉴知识点、先修关系与掌握证据的组织方法；内容及关系基于本课程材料独立编写。"}, input_sha256={p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in sorted(input_paths)})
+    graph = dict(schema_version=1, title="CS0502 课程知识图谱", pillars=PILLARS, nodes=nodes, edges=edges, resource_links=links, sessions=sessions, groups=[{"id": key, "title": title, "pillar": pillar} for key, title, pillar in GROUPS], contrasts=load_yaml(base / "contrasts.yaml")["contrasts"], session_mapping_note=session_data["note"], attribution={"inspiration": "https://github.com/withmarbleapp/os-taxonomy", "note": "借鉴知识点、先修关系与掌握证据的组织方法；内容及关系基于本课程材料独立编写。"}, input_sha256={p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in sorted(input_paths)})
     validate_graph(graph, root)
     return graph
 

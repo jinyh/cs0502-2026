@@ -1,7 +1,7 @@
 schema_version: 1
 status: needs-review
 source: docs/course/schedule.md
-note: 按日历主题选择的补充阅读，不代表必读清单或正式授课范围；未映射的卡片仍可选学。
+note: 按 19 讲实际授课内容选择的复习卡片与知识点，只收录讲稿讲过的内容；不代表正式考试范围。停课与小组项目课不映射复习内容。
 sessions:
 - date: '2026-09-14'
   kind: teaching
@@ -102,7 +102,6 @@ sessions:
   kind: teaching
   cards:
   - 10-software-engineering
-  - reproducible-computing
   topics:
   - topic:verifiable-requirement
   - topic:architecture-style
@@ -113,7 +112,6 @@ sessions:
   kind: teaching
   cards:
   - 12-information-security
-  - ai-security
   topics:
   - topic:security-goals
   - topic:classical-ciphers
@@ -125,7 +123,6 @@ sessions:
   cards:
   - 11-computer-network
   - ext-web-technologies
-  - distributed-systems
   topics:
   - topic:packet-forwarding
   - topic:protocol-layering
@@ -141,8 +138,6 @@ sessions:
   cards:
   - 13-database
   - 15-data-visualization
-  - hci-accessibility
-  - data-lifecycle-governance
   topics:
   - topic:relational-keys
   - topic:selection-projection
@@ -153,7 +148,6 @@ sessions:
   kind: teaching
   cards:
   - 14-data-mining
-  - probability-uncertainty
   topics:
   - topic:data-preprocessing
   - topic:association-metrics
@@ -205,7 +199,6 @@ sessions:
   cards:
   - 18-computer-vision
   - neural-networks-transformers
-  - multimodal-models
   topics:
   - topic:pinhole-imaging
   - topic:image-filtering
@@ -221,13 +214,9 @@ sessions:
   topics: []
 - date: '2026-12-24'
   kind: project
-  cards:
-  - responsible-ai-systems
-  - reproducible-computing
+  cards: []
   topics: []
 - date: '2026-12-28'
   kind: project
-  cards:
-  - responsible-ai-systems
-  - reproducible-computing
+  cards: []
   topics: []
