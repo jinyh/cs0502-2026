@@ -1,0 +1,100 @@
+/* 课程知识图谱：仅作用于本页，沿用课程主题色。 */
+#course-graph { --kg-muted: var(--course-muted, #5c6b7d); --kg-line: var(--course-line, #d8e1eb); font-size: 15px; }
+#course-graph button, #course-graph input, #course-graph select { font: inherit; color: var(--course-ink); border: 1px solid var(--kg-line); border-radius: 7px; background: var(--course-surface); padding: 8px 10px; }
+#course-graph button { cursor: pointer; }
+#course-graph button:hover { border-color: var(--sjtu-blue); }
+#course-graph :is(button,input,select,summary,a,textarea):focus-visible, #course-graph .kg-canvas:focus-visible { outline: 3px solid #cf8019; outline-offset: 3px; }
+.kg-toolbar { display: grid; grid-template-columns: 1fr 1.3fr .85fr 1.5fr; gap: 12px; }
+.kg-toolbar label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--kg-muted); min-width: 0; }
+.kg-toolbar input, .kg-toolbar select { width: 100%; min-width: 0; }
+.kg-options { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 16px 0 8px; font-size: 13px; }
+.kg-options label { display: flex; align-items: center; gap: 6px; }
+#course-graph input[type=checkbox] { appearance: auto; width: 16px; height: 16px; padding: 0; }
+.kg-status { color: var(--kg-muted); min-height: 25px; font-size: 13px; }
+.kg-workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.kg-explorer, .kg-detail { min-width: 0; }
+.kg-map-area { border: 1px solid var(--kg-line); border-radius: 12px; overflow: hidden; background: var(--course-surface); }
+.kg-map-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid var(--kg-line); align-items: center; }
+#course-graph .kg-map-tools button { padding: 4px 10px; }
+.kg-map-tools .kg-hint { font-size: 11px; }
+.kg-canvas { height: 550px; touch-action: none; cursor: grab; }
+.kg-canvas:active { cursor: grabbing; }
+.kg-canvas svg { display: block; width: 100%; height: 100%; }
+.kg-lane { fill: #f1f5fa; }
+.kg-lane.lane-1 { fill: #eef6f3; }
+.kg-lane.lane-2 { fill: #fcf6eb; }
+.kg-lane.lane-3 { fill: #f4f0f9; }
+.kg-lane-label { fill: #42536b; font: 600 15px sans-serif; }
+.kg-node { cursor: pointer; }
+.kg-node rect { fill: #fff; stroke: #b8c8da; stroke-width: 1.3; }
+.kg-node.neighbor rect { stroke: #3274b4; stroke-width: 2.2; }
+.kg-node.selected rect { fill: #e2efff; stroke: #0757a5; stroke-width: 3; }
+.kg-node text { fill: #172236; font: 14px sans-serif; }
+.kg-node .kg-node-kind { fill: #68798f; font-size: 10px; }
+.kg-edge { fill: none; stroke: #497da9; stroke-width: 2; }
+.kg-edge.soft { stroke-dasharray: 6 4; }
+.kg-edge.related { stroke: #a77837; stroke-dasharray: 2 5; }
+.kg-detail { background: var(--course-surface); border: 1px solid var(--kg-line); border-radius: 12px; padding: 20px; max-height: 1000px; overflow: auto; scroll-margin-top: 95px; }
+#course-graph .kg-detail h2 { margin: 3px 0; padding: 0; border: 0; font-size: 24px; }
+#course-graph h3 { font-size: 15px; margin: 22px 0 8px; }
+#course-graph .kg-detail p { margin: 8px 0; }
+#course-graph ul { padding-left: 18px; margin-left: 0; }
+#course-graph li { margin: 5px 0; }
+.kg-eyebrow { color: var(--sjtu-blue); font-size: 12px; font-weight: 700; }
+.kg-english, .kg-hint { color: var(--kg-muted); font-size: 12px; }
+.kg-relation { border-left: 3px solid var(--kg-line); padding-left: 10px; margin: 10px 0; }
+.kg-relation p { font-size: 12px; color: var(--kg-muted); }
+.kg-badge { font-size: 11px; padding-right: 8px; color: var(--kg-muted); }
+#course-graph .kg-text-button { border: 0; padding: 3px; color: var(--sjtu-blue); text-align: left; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.kg-question { background: var(--sjtu-blue-soft); padding: 12px; border-radius: 7px; }
+.kg-answer { border: 1px solid var(--kg-line); padding: 10px; border-radius: 7px; box-shadow: none; }
+#course-graph .kg-answer summary { cursor: pointer; margin: 0; padding: 0; background: none; font-size: 13px; }
+#course-graph .kg-answer summary::before, #course-graph .kg-answer summary::after { display: none; }
+#course-graph .kg-primary { background: var(--sjtu-blue); color: white; width: 100%; margin-top: 18px; }
+#course-graph .kg-explorer h2 { font-size: 16px; margin-top: 20px; }
+.kg-node-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; max-height: 300px; overflow: auto; padding: 3px; }
+#course-graph .kg-list-item { text-align: left; min-height: 65px; font-size: 13px; }
+.kg-list-item small { display: block; font-size: 11px; color: var(--kg-muted); font-weight: normal; }
+#course-graph .kg-list-item[aria-pressed=true] { border: 2px solid var(--sjtu-blue); background: var(--sjtu-blue-soft); }
+[data-md-color-scheme=slate] .kg-lane { fill: #182b40; }
+[data-md-color-scheme=slate] .kg-lane.lane-1 { fill: #1c302d; }
+[data-md-color-scheme=slate] .kg-lane.lane-2 { fill: #322d24; }
+[data-md-color-scheme=slate] .kg-lane.lane-3 { fill: #29243a; }
+[data-md-color-scheme=slate] .kg-node rect { fill: #25374c; stroke: #60758c; }
+[data-md-color-scheme=slate] .kg-node.selected rect { fill: #284f79; stroke: #91c7ff; }
+[data-md-color-scheme=slate] .kg-node text, [data-md-color-scheme=slate] .kg-lane-label { fill: #e6edf6; }
+[data-md-color-scheme=slate] .kg-node .kg-node-kind { fill: #b2c0d1; }
+[data-md-color-scheme=slate] .kg-edge { stroke: #8abbe4; }
+[data-md-color-scheme=slate] #course-graph .kg-text-button, [data-md-color-scheme=slate] .kg-eyebrow { color: #96c7ff; }
+@media(max-width: 1050px) { .kg-toolbar { grid-template-columns: 1fr 1fr; } .kg-workspace { grid-template-columns: minmax(0,1.3fr) minmax(280px,1fr); } }
+@media(max-width: 760px) {
+  .kg-workspace { grid-template-columns: 1fr; }
+  .kg-map-area { display: none; }
+  .kg-node-list { max-height: 300px; }
+  .kg-detail { max-height: none; padding: 16px; }
+  .kg-toolbar { gap: 9px; }
+  #course-graph .kg-toolbar select, #course-graph .kg-toolbar input { font-size: 16px; }
+}
+
+#course-graph .kg-detail > .kg-text-button { display: block; }
+
+/* 复习：误区、带去 Pi、选型对照与可打印复习单 */
+#course-graph h4 { font-size: 13px; margin: 12px 0 4px; }
+.kg-tutor, .kg-contrast { border: 1px solid var(--kg-line); border-radius: 7px; padding: 10px; margin: 12px 0; }
+#course-graph .kg-tutor h3 { margin-top: 0; }
+#course-graph textarea { width: 100%; box-sizing: border-box; font: inherit; color: var(--course-ink); border: 1px solid var(--kg-line); border-radius: 7px; background: var(--course-surface); padding: 8px; margin-bottom: 8px; }
+#course-graph button:disabled { opacity: .5; cursor: not-allowed; }
+#course-graph.kg-sheet-mode :is(.kg-toolbar, .kg-workspace, .kg-options > label, .kg-options > button:not([aria-pressed])) { display: none; }
+.kg-sheet-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+.kg-sheet-item { break-inside: avoid; border-bottom: 1px solid var(--kg-line); padding: 6px 0 10px; }
+#course-graph .kg-sheet h3 { font-size: 18px; margin-top: 28px; }
+.kg-blank { min-height: 2.6em; border-bottom: 1px dashed var(--kg-line); color: var(--kg-muted); font-size: 12px; }
+/* 只在复习单模式下改写打印版式，其他页面和地图模式保持主题默认打印。 */
+@media print {
+  body:has(#course-graph.kg-sheet-mode) :is(.md-header, .md-tabs, .md-sidebar, .md-footer, .md-content__inner > :not(#course-graph), .md-source-file),
+  #course-graph.kg-sheet-mode > :not(.kg-sheet), #course-graph.kg-sheet-mode .kg-sheet-tools { display: none !important; }
+  body:has(#course-graph.kg-sheet-mode), body:has(#course-graph.kg-sheet-mode) :is(.md-main, .md-content, .md-content__inner) { background: #fff !important; color: #000 !important; }
+  #course-graph.kg-sheet-mode { --course-ink: #000; --kg-muted: #333; --kg-line: #999; font-size: 12px; color: #000; }
+  #course-graph.kg-sheet-mode :is(h2, h3, h4, p) { color: #000 !important; }
+  #course-graph.kg-sheet-mode .kg-blank { min-height: 3.2em; color: #333 !important; }
+}

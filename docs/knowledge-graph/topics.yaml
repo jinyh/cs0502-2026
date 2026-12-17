@@ -1,0 +1,1764 @@
+schema_version: 1
+status: needs-review
+topics:
+- id: topic:adt
+  title: 抽象数据类型
+  english: Abstract Data Type
+  group: structures
+  summary: 先规定允许的操作和行为，再选择存储实现。
+  learning_objectives:
+  - 区分接口行为与数组、链表等实现。
+  self_check:
+    prompt: 两位同学分别用数组和链表实现“队列”。对两者执行同一序列：入队 A、入队 B、出队、入队 C、出队。两次出队的返回值可能不同吗？若实测不同，说明什么？
+    answer: 不应不同，两者都应依次返回 A、B。若不同，至少有一个实现违反了先进先出的规定；实现方式只应影响移动元素或修改链接的代价。
+  pitfalls:
+  - claim: 线性表和数组是一回事，说线性表就是在说数组。
+    correction: 线性表是逻辑结构，只规定元素有先后次序；数组是连续存放的存储方式。线性表也可以用链表存，数组也能存非线性结构（如二叉堆的层序数组）。
+  cards:
+  - stack-queue
+  resources:
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:array
+  title: 顺序表
+  english: Array-based List
+  group: structures
+  summary: 用连续存储表示线性关系，以方便按下标访问。
+  learning_objectives:
+  - 追踪插入时元素的移动并解释访问代价。
+  self_check:
+    prompt: 在 [A,B,C,D] 的下标 1 插入 X，需要移动哪些元素？
+    answer: B、C、D 各向后移动一格，结果为 [A,X,B,C,D]；连续存储支持直接按下标定位。
+  pitfalls:
+  - claim: Python 的 list 名字叫“表”，底层就是链表。
+    correction: CPython 的 list 是可扩容的连续引用数组：按下标访问直接定位，中间插入仍要移动后面的引用；容量不够时整体复制到更大的空间。
+  - claim: 顺序表按下标访问很快，所以按值查找也很快。
+    correction: 下标可以直接换算成地址，但按值查找要比较内容；数据无序时只能逐个检查，最坏 O(n)。只有已按该值有序时才能用二分查找。
+  cards:
+  - 04-data-structure-basics
+  resources:
+  - code/examples/04_linear_list.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:linked-list
+  title: 链表
+  english: Linked List
+  group: structures
+  summary: 节点通过链接表达前后关系，改变链接即可改变连接顺序。
+  learning_objectives:
+  - 区分寻找位置与修改链接的代价。
+  self_check:
+    prompt: 为什么“链表插入总是 O(1)”不成立？
+    answer: 已知插入位置的节点时，改链接可为 O(1)；寻找该节点可能需要 O(n)。
+  pitfalls:
+  - claim: 在 B 后插入 X，先让 B.next 指向 X，再让 X.next 指向 C，顺序无所谓。
+    correction: 先改 B.next 会丢掉通往原后继 C 的唯一链接。应先令 X.next 指向 C（保存后继），再令 B.next 指向 X。
+  - claim: 单链表有了尾指针，删除尾节点也能一步完成。
+    correction: 尾指针只方便在尾部追加。删除尾节点要修改它前驱的 next，单链表没有指向前驱的链接，仍需从 head 遍历找到前驱。
+  cards:
+  - 04-data-structure-basics
+  resources:
+  - code/examples/04_linear_list.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:stack
+  title: 栈
+  english: Stack
+  group: structures
+  summary: 只在栈顶操作，最近加入且尚未移除的元素最先取出。
+  learning_objectives:
+  - 追踪 push、pop 的返回值与栈状态。
+  self_check:
+    prompt: 依次 push(A)、push(B)、pop()、push(C)，弹出什么，最终栈顶是谁？
+    answer: pop 返回 B，最终栈从底到顶为 A、C，栈顶为 C。
+  pitfalls:
+  - claim: 出栈序列一定是入栈序列倒过来。
+    correction: 只有全部入栈后再全部出栈才完全逆序。push/pop 交错时并非如此，例如 push A、pop、push B、push C、pop、pop 的出栈序列是 A、C、B。
+  - claim: 用栈求表达式时，连续弹出两个数，先弹出的放在运算符左边。
+    correction: 先弹出的是右操作数 b，后弹出的是左操作数 a，应计算 a op b。例如 9 先入栈、3 后入栈，做减法应为 9−3=6，顺序反了会得到 −6。
+  cards:
+  - stack-queue
+  resources:
+  - code/visualizations/stack_expr.html
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:queue
+  title: 队列
+  english: Queue
+  group: structures
+  summary: 从队尾加入、从队首取出，按先进先出顺序服务。
+  learning_objectives:
+  - 追踪入队、出队及等待顺序。
+  self_check:
+    prompt: 同一操作序列：放入 A、放入 B、放入 C、取出、放入 D、取出、取出。分别用栈和队列执行，三次取出的序列各是什么？结束时各剩下什么？
+    answer: 栈依次取出 C、D、B，剩 A；队列依次取出 A、B、C，剩 D。
+  pitfalls:
+  - claim: 优先队列也是队列，所以同样先来先服务。
+    correction: 优先队列按键值取出最小（或最大）的元素，与到达先后无关；同优先级之间谁先出，需要另外约定规则，并不天然先进先出。
+  cards:
+  - stack-queue
+  resources:
+  - code/visualizations/circular_queue.html
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:circular-queue
+  title: 循环队列
+  english: Circular Queue
+  group: structures
+  summary: 通过下标取模复用固定数组，减少移动元素的需要。
+  learning_objectives:
+  - 解释绕回和区分空、满的约定。
+  self_check:
+    prompt: 数组长度为 5，尾下标为 4，移动一步后是多少？仅凭 head=tail 能区分空满吗？
+    answer: 新下标为 0；不能仅凭相等区分空满，需要元素计数、额外标志或留空一格等约定。
+  pitfalls:
+  - claim: 循环队列满了，新元素直接覆盖队头的旧元素即可。
+    correction: 覆盖会丢掉尚未处理的数据。按课堂约定，队满时应等待、拒绝或按事先约定丢弃；只有应用明确规定“丢最旧数据”时才允许覆盖。
+  - claim: 只要循环队列开得足够大，就不会出现积压。
+    correction: 缓冲只能吸收短时的速度差。若长期入队快于出队，任何固定容量最终都会填满。
+  cards:
+  - stack-queue
+  resources:
+  - code/visualizations/circular_queue.html
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:recursion
+  title: 递归与调用栈
+  english: Recursion and Call Stack
+  group: structures
+  summary: 调用栈保存未完成的上下文，递归把问题缩小到可直接求解的情形。
+  learning_objectives:
+  - 追踪调用与返回，并识别终止条件。
+  self_check:
+    prompt: 递归函数有基线条件就一定会终止吗？
+    answer: 不一定；递归步骤还须使问题向基线推进，且输入最终能到达基线。
+  pitfalls:
+  - claim: 汉诺塔 3 个盘要搬 7 次，所以调用栈最深也有 7 层。
+    correction: 搬盘次数 2ⁿ−1 是累计的总步骤；调用栈深度是同一时刻尚未返回的调用数，最多 n+1（含 n=0 的调用）。两者度量不同的量，增长方式也不同。
+  - claim: 内层调用返回后，上一层函数要从头重新执行。
+    correction: 调用栈保存了上一层的参数、局部状态和返回位置，返回后从中断处继续完成剩余工作，不会重新开始。
+  cards:
+  - ext-recursion-divide-conquer
+  - stack-queue
+  resources:
+  - code/visualizations/Hanoi.html
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:tree-traversal
+  title: 树与遍历
+  english: Trees and Traversal
+  group: structures
+  summary: 树表达层次关系，遍历规则决定访问各节点的顺序。
+  learning_objectives:
+  - 写出小型二叉树的前序、中序和后序。
+  self_check:
+    prompt: 二叉树：根 M；M 的左孩子 D、右孩子 R；D 只有右孩子 H；H 只有左孩子 F；R 只有左孩子 P。写出前序、中序、后序遍历。哪一种恰好按字母顺序排列？为什么？
+    answer: 前序 M D H F R P；中序 D F H M P R；后序 F H D P R M。中序按字母有序，因为这棵树满足“左子树都小于根、右子树都大于根”，是二叉搜索树。
+  pitfalls:
+  - claim: 前序遍历就是从上到下一层一层、从左到右读节点。
+    correction: 前序是“根 → 整个左子树 → 整个右子树”；逐层读是层序遍历。例：根 A，左孩子 B（B 有左孩子 D），右孩子 C：前序 A B D C，层序 A B C D。
+  - claim: 树里节点的“度”和图里顶点的“度”是同一个意思。
+    correction: 有根树中节点的度通常指孩子数；无向图中顶点的度指关联的边数。同一个节点在树中度为 2，若看作无向图还要算上连向父节点的边。
+  cards:
+  - trees-heaps
+  resources:
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:bst
+  title: 二叉查找树
+  english: Binary Search Tree
+  group: structures
+  summary: 按左右子树的键值关系组织节点，以支持查找。
+  learning_objectives:
+  - 沿比较结果定位键，并解释失衡的代价。
+  self_check:
+    prompt: 依次插入 1、2、3、4 的普通二叉查找树，查找一定是 O(log n) 吗？
+    answer: 不一定；它可能退化为一条链，查找最坏为 O(n)。
+  pitfalls:
+  - claim: 每个节点都满足“左孩子 < 父 < 右孩子”，就是二叉搜索树。
+    correction: 要求整个左子树的键都小于根、整个右子树的键都大于根。反例：根 10，左孩子 5，5 的右孩子 12；每对父子都满足，但查找 12 会走向 10 的右边而找不到它。
+  - claim: 插入新键时，找到树中任意一个空位置挂上去就行。
+    correction: 必须像查找一样从根开始逐层比较，接到查找失败时到达的那个空位置，否则会破坏左小右大的次序。
+  cards:
+  - trees-heaps
+  resources:
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:heap
+  title: 堆与优先队列
+  english: Heap and Priority Queue
+  group: structures
+  summary: 优先队列按优先级取元素，二叉堆用堆序维护这一接口。
+  learning_objectives:
+  - 追踪堆顶移除并区分堆序与全排序。
+  self_check:
+    prompt: 最小堆的根最小，是否意味着逐层读出所有节点得到有序序列？
+    answer: 不是。堆序只约束父子，兄弟及不同子树之间不保证全序。
+  pitfalls:
+  - claim: 最小堆就是一种二叉搜索树，可以按左小右大去查找某个键。
+    correction: 堆只要求父 ≤ 子，并不规定左右孩子谁大；查找任意键无法按比较结果只走一边。堆擅长取最小值，二叉搜索树擅长按键查找。
+  - claim: 删除堆顶后，随便拿最下层的一个叶子补到根上再下沉即可。
+    correction: 必须用层序数组的最后一个元素补到根，才能保持完全二叉树形状；然后与较小的孩子比较并下沉。
+  cards:
+  - trees-heaps
+  resources:
+  - code/visualizations/binary_heap.html
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:complexity-growth
+  title: 复杂度增长
+  english: Asymptotic Growth
+  group: structures
+  summary: 比较输入规模增长时操作数或空间需求的变化趋势。
+  learning_objectives:
+  - 比较常见增长阶，区分渐近界与实际耗时。
+  self_check:
+    prompt: 输入规模翻倍，n 与 n² 量级的主要工作量分别约增为多少倍？
+    answer: 分别约为 2 倍与 4 倍；大 O 描述渐近上界，不等于具体秒数。
+  pitfalls:
+  - claim: 大 O 就是最坏情况，Ω 就是最好情况。
+    correction: O、Ω、Θ 分别是上界、下界、紧确界，用来描述某个已选定的函数；要先说明讨论的是最坏、平均还是最好情况的 T(n)。例如快速排序平均 O(n log n)、最坏 O(n²)。
+  - claim: 只要有两层嵌套循环，复杂度就是 O(n²)。
+    correction: 要看每层循环实际跑多少次。外层 n 次、内层固定 3 次，总共约 3n 次，是 O(n)。
+  cards:
+  - ext-complexity
+  - 05-data-structure-advanced
+  resources:
+  - code/examples/05_structures.py
+  - code/labs/lab-01-structures/README.md
+  status: needs-review
+- id: topic:graph-basics
+  title: 图的基本概念
+  english: Graph Basics
+  group: graphs
+  summary: 用顶点和边表达对象及关系，方向与权重取决于建模问题。
+  learning_objectives:
+  - 区分有向、无向和加权关系。
+  self_check:
+    prompt: 分别应建成哪类图（有向/无向、加权/无权）？(1) 好友关系：成为好友需双方确认；(2) 关注关系：一方关注另一方无需对方同意；(3) 城市间航班票价。
+    answer: (1) 无向无权图；(2) 有向无权图；(3) 有向加权图，A→B 与 B→A 的票价可以不同。
+  pitfalls:
+  - claim: “最短路径”只有一种含义，就是距离最短。
+    correction: 先说清度量：距离、时间、费用可能给出不同的最短路径。建模时边权必须对应真正要优化的目标。
+  - claim: 图中两点画得越远，它们之间的边就越长。
+    correction: 图只记录谁和谁相连以及边上的权重，顶点画在哪里没有意义；同一张图可以有许多画法，“长度”要看权重。
+  cards:
+  - 06-graph-exploration
+  resources:
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:graph-representation
+  title: 邻接表与邻接矩阵
+  english: Adjacency List and Matrix
+  group: graphs
+  summary: 同一组顶点与边可以用邻接列表或矩阵存储。
+  learning_objectives:
+  - 把一个小图转换为两种表示。
+  self_check:
+    prompt: 无向图只有 A-B、B-C 两条边，邻接表如何写？矩阵对称吗？
+    answer: A:[B]，B:[A,C]，C:[B]；采用相同顶点顺序时邻接矩阵对称。
+  pitfalls:
+  - claim: 邻接矩阵查两点是否相连最快，所以它总是更好的表示。
+    correction: 矩阵占 V² 个格子，稀疏图中绝大多数是 0；要列出某点的所有邻居也得扫完整一行。稀疏图通常优先用邻接表。
+  - claim: 邻接矩阵一定沿主对角线对称。
+    correction: 只有无向图（顶点顺序一致时）才对称。有向边 A→B 只在 A 行 B 列记 1，B 行 A 列可以是 0。
+  cards:
+  - 06-graph-exploration
+  resources:
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:bfs
+  title: 广度优先搜索
+  english: Breadth-first Search
+  group: graphs
+  summary: 用队列按距离层次扩展，在无权图中得到最少边数路径。
+  learning_objectives:
+  - 追踪队列和首次发现次序。
+  self_check:
+    prompt: A 邻接 B、C，B 邻接 D，C 也邻接 D；从 A 开始按字母顺序 BFS，次序是什么？
+    answer: 首次发现顺序为 A、B、C、D；发现时标记，D 不重复入队。
+  pitfalls:
+  - claim: BFS 按字母顺序检查邻居，所以整个队列也按字母顺序出队。
+    correction: 字母顺序只决定同一个顶点新发现的邻居谁先入队；已经在队列里的顶点位置不变。例如队列为 [F] 时新发现 B、D，队列变为 [F, B, D]，下次仍是 F 出队。
+  - claim: BFS 先发现的顶点离起点更近，边有不同权重时也一样。
+    correction: BFS 只保证经过的边数最少。若一条边权重为 10，而另一条三步路线每步权重 1，BFS 先发现的直连点按总权重反而更远。
+  cards:
+  - 06-graph-exploration
+  - stack-queue
+  resources:
+  - code/visualizations/graph_search.html
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:dfs
+  title: 深度优先搜索
+  english: Depth-first Search
+  group: graphs
+  summary: 用递归或显式栈保存未完成的探索，沿一路深入后回退。
+  learning_objectives:
+  - 追踪调用栈及回退时恢复的位置。
+  self_check:
+    prompt: DFS 从 A 进入 B，再进入无未访问邻居的 D；D 返回后是否重新发现 B？
+    answer: 不会。返回是恢复 B 尚未完成的调用，B 早已被发现，不再次加入首次发现序列。
+  pitfalls:
+  - claim: 一张图的 DFS 发现顺序是唯一确定的。
+    correction: 结果取决于起点和邻居的检查顺序；课堂固定按字母序才有唯一答案。邻居存储顺序不同，得到的都是合法的 DFS，但顺序可以不同。
+  - claim: DFS 第一次到达终点时走的路线就是最短路线。
+    correction: DFS 沿一路深入，不按距离分层。例：边 A–B、B–C、A–C，按字母序从 A 出发，DFS 经 A→B→C 到达 C 用了 2 条边，而 A–C 只需 1 条边。
+  cards:
+  - 06-graph-exploration
+  - stack-queue
+  resources:
+  - code/visualizations/graph_search.html
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:connectivity
+  title: 连通性
+  english: Connectivity
+  group: graphs
+  summary: 无向图中可通过路径互达的顶点组成连通分量。
+  learning_objectives:
+  - 用重复遍历识别无向图的连通分量。
+  self_check:
+    prompt: 无向图只有 A-B 与 C-D 两条边，从 A 遍历能覆盖全图吗？
+    answer: 不能，只能覆盖 A、B；再从尚未访问的 C 出发得到第二个连通分量。
+  pitfalls:
+  - claim: 图中每个顶点都至少连着一条边，所以图是连通的。
+    correction: 没有孤立点不等于连通。例：A–B、B–C、C–A 与 D–E，每个顶点都有边，但存在两个连通分量。
+  - claim: 从同一起点出发，BFS 和 DFS 可能找到不同的连通分量。
+    correction: 两者访问顺序不同，但能到达的顶点集合相同，都是起点所在的那个连通分量。
+  cards:
+  - 06-graph-exploration
+  resources:
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:search-tree
+  title: 搜索树
+  english: Search Tree
+  group: graphs
+  summary: 把首次发现某顶点时使用的边记录下来，得到遍历的父子关系。
+  learning_objectives:
+  - 由发现记录构造搜索树并区分原图的边。
+  self_check:
+    prompt: 连通无向图有 5 个顶点，BFS 搜索树有多少条边？是否保留原图全部边？
+    answer: 有 4 条树边；只记录首次发现边，不保留全部原图边。
+  pitfalls:
+  - claim: 一张连通图的生成树是唯一的。
+    correction: 换起点、换邻居顺序或把 BFS 换成 DFS，都可能得到不同的生成树；不变的是在连通无向图中边数总为 |V|−1。
+  - claim: 两个顶点在搜索树里没有父子关系，说明它们在原图里不相邻。
+    correction: 搜索树只记录首次发现用的边，原图其余的边仍在。例：三角形 A–B、B–C、C–A 从 A 做 BFS，树边是 A–B、A–C，但 B 与 C 在原图中相邻。
+  cards:
+  - 06-graph-exploration
+  resources:
+  - code/examples/06_graph_bfs_dfs.py
+  - code/labs/lab-02-graph/README.md
+  status: needs-review
+- id: topic:greedy
+  title: 贪心与反例
+  english: Greedy Choice and Counterexample
+  group: graphs
+  summary: 每一步作局部可行选择，能否全局最优需要问题结构支持。
+  learning_objectives:
+  - 为一个错误的局部规则构造反例。
+  self_check:
+    prompt: 面额 1、3、4 凑 6，先取最大面额得到什么？最优是什么？
+    answer: 贪心得 4+1+1，共 3 枚；3+3 只要 2 枚，否定该规则对所有输入最优。
+  pitfalls:
+  - claim: 这条贪心规则在某个例子里没得到最优，所以它根本不是贪心算法。
+    correction: 是不是贪心，看每一步是否按局部最好来选；能不能保证最优，是针对具体问题条件的结论。同一条“按性价比选”规则，在 0/1 背包中可能失败，在可分背包中能保证最优。
+  - claim: 贪心结果恰好把背包装满了，所以它一定是最优解。
+    correction: 可行（甚至装满）不等于最优。例：容量 6 kg，甲 4 kg 值 50、乙 2 kg 值 20、丙 3 kg 值 37、丁 3 kg 值 37；按性价比选甲、乙恰好装满得 70，但丙、丁也装满且得 74。
+  cards:
+  - 07-greedy-algorithm
+  resources:
+  - code/visualizations/greedy.html
+  - code/examples/07_greedy_dijkstra.py
+  - code/labs/lab-03-greedy/README.md
+  status: needs-review
+- id: topic:activity-selection
+  title: 活动调度
+  english: Activity Selection
+  group: graphs
+  summary: 在最大化不重叠活动数量时，每次选择结束最早的可行活动。
+  learning_objectives:
+  - 区分活动数量最大与总价值最大。
+  self_check:
+    prompt: A=[0,5)，B=[0,2)，C=[2,4)，选最多不重叠活动应选哪些？
+    answer: 选 B、C 共两个。若目标变为总价值最大，结束最早规则不再自动保证最优。
+  pitfalls:
+  - claim: 优先选时长最短的活动，就能安排最多活动。
+    correction: 反例：A=[0,4)，B=[3,5)，C=[4,8)。最短的 B 同时与 A、C 冲突，只能安排 1 个；选 A、C 可安排 2 个。
+  - claim: 优先选开始最早的活动，能尽早占住时间，活动数最多。
+    correction: 反例：A=[0,10)，B=[1,2)，C=[3,4)。最早开始先选 A，只能安排 1 个；选 B、C 可安排 2 个。有保证的规则是“结束最早”。
+  cards:
+  - 07-greedy-algorithm
+  resources:
+  - code/visualizations/greedy.html
+  - code/examples/07_greedy_dijkstra.py
+  - code/labs/lab-03-greedy/README.md
+  status: needs-review
+- id: topic:dijkstra
+  title: Dijkstra 与松弛
+  english: Dijkstra and Relaxation
+  group: graphs
+  summary: 在非负权图中反复确定最小暂定距离，再尝试经该点改进邻点距离。
+  learning_objectives:
+  - 追踪松弛，说明非负权条件的作用。
+  self_check:
+    prompt: d(u)=3，边 u→v 权重为 2，当前 d(v)=8，松弛后是多少？负权边有什么问题？
+    answer: 更新为 min(8,3+2)=5；负权边会破坏已确定距离不再改善的依据，不能直接套用标准 Dijkstra 保证。
+  pitfalls:
+  - claim: 顶点第一次被松弛得到的距离，就是它的最短距离。
+    correction: 首次得到的只是暂定距离，只有当它在未确定顶点中暂定距离最小并被取出时才确定。例：s→x 权 9、s→y 权 2、y→x 权 3，x 先得 9，取出 y 后改进为 5。
+  - claim: Dijkstra 每轮取出最早加入候选的顶点，和 BFS 一样用普通队列即可。
+    correction: Dijkstra 按暂定距离最小取出，需要优先队列（可用最小堆实现）；按入队先后处理就退回 BFS 的思路，在边权不同的图上会出错。
+  cards:
+  - 07-greedy-algorithm
+  resources:
+  - code/visualizations/greedy.html
+  - code/examples/07_greedy_dijkstra.py
+  - code/labs/lab-03-greedy/README.md
+  status: needs-review
+- id: topic:tm-components
+  title: 图灵机组成
+  english: Turing Machine Components
+  group: turing
+  summary: 纸带、读写头、符号、状态与规则共同规定可逐步执行的抽象机器。
+  learning_objectives:
+  - 指出各部件的作用。
+  self_check:
+    prompt: 读写头只报告当前符号，为什么还需要状态？
+    answer: 同一符号在不同处理阶段可触发不同动作；状态记录当前控制阶段。
+  pitfalls:
+  - claim: 状态 q1、q2 表示机器执行到第 1 步、第 2 步。
+    correction: 状态是处理阶段的名称，不是步数。逐位翻转机器在整个扫描过程中一直处于同一个状态，却执行了许多步。
+  - claim: 空白符 □ 就是数字 0。
+    correction: □ 是符号集中独立的空白符号。逐位翻转中读到 0 会改写成 1，读到 □ 才停机；一元加法中的 0 是分隔符，也不是空白。
+  cards:
+  - 08-turing-machine
+  resources:
+  - code/visualizations/turing_machine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:tm-configuration
+  title: 完整配置
+  english: Machine Configuration
+  group: turing
+  summary: 当前状态、纸带内容与读写头位置一起确定机器的执行现场。
+  learning_objectives:
+  - 记录一次执行前后的完整配置。
+  self_check:
+    prompt: 两次执行的纸带相同，但头位置不同，能视为相同配置吗？
+    answer: 不能；读到的符号和后续动作可能不同，配置必须包含头位置。
+  pitfalls:
+  - claim: 要让别人接着执行，必须把从开始到现在的每一步历史都交给他。
+    correction: 规则相同的前提下，当前状态、读写头位置和整条纸带内容三项就足够继续执行，不需要历史步骤。
+  - claim: 保存配置时只需记下读写头附近的几格，远处的格子用不到。
+    correction: 读写头以后可能移到远处并读取那些格子，配置要包含整条纸带的内容（未写过的格子按约定都是空白）。
+  cards:
+  - 08-turing-machine
+  resources:
+  - code/visualizations/turing_machine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:tm-transition
+  title: 转移规则
+  english: Transition Rule
+  group: turing
+  summary: 规则由当前状态与符号选中，决定新状态、写入符号和移动方向。
+  learning_objectives:
+  - 按规则顺序更新纸带、头位置与状态。
+  self_check:
+    prompt: 纸带格 0–4 依次为 1 1 0 1 □，读写头在格 0，状态 p。规则：(p,1)→写 0、右移、p；(p,0)→写 1、左移、q；(q,0)→写 0、右移、halt。追踪到停机，写出步数、最终纸带、头位置和状态。
+    answer: 共 4 步；最终纸带 0 0 1 1 □，头在格 2，状态 halt。第 3 步在格 2 写 1 后才左移到格 1；第 4 步同样读到 0，但处于 q，因此选中另一条规则而停机，格 3 始终未被改写。
+  pitfalls:
+  - claim: 一条规则的动作可以拆开找：读到 0 就按某行写入，处于 q1 就按另一行移动。
+    correction: 当前状态与当前符号作为联合条件选中同一整行，写入、移动、新状态三项都来自这一行；只给出其中一个条件无法确定规则。
+  - claim: 移动方向 S（停留）就表示机器停机了。
+    correction: S 只表示读写头不动，机器仍在新状态下继续查表执行；是否停机看是否进入停机状态（如 halt）。
+  cards:
+  - 08-turing-machine
+  resources:
+  - code/visualizations/turing_machine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:tm-flip
+  title: 逐位翻转
+  english: Bit-flip Machine
+  group: turing
+  summary: 通过规则逐格改写二进制符号，并在规定的边界停机。
+  learning_objectives:
+  - 手工追踪有限二进制串的翻转。
+  self_check:
+    prompt: 在 0↔1 的逐位翻转规则下，输入 101，完成后的非空白串是什么？
+    answer: 结果为 010；必须按模型明确遇到空白时如何停机，不能把缺失规则当成正确结束。
+  pitfalls:
+  - claim: 输入有 4 位，翻转机器执行 4 步就停机。
+    correction: 4 次转移只完成翻转，此时仍处于扫描状态；还需第 5 次转移读到空白并进入 halt。n 位输入共 n+1 步。
+  cards:
+  - 08-turing-machine
+  resources:
+  - code/visualizations/turing_machine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:tm-addition
+  title: 一元加法
+  english: Unary Addition
+  group: turing
+  summary: 用连续的 1 表示数量，通过规则合并两个计数段。
+  learning_objectives:
+  - 区分输入编码、数值与最终输出。
+  self_check:
+    prompt: 使用 1 的个数表示数值，11+111 应输出多少个 1？
+    answer: 输出 5 个 1，即 11111；加号是分隔符，不计入数值，执行过程仍需逐步按规则完成。
+  pitfalls:
+  - claim: 计算结果就是读写头最后停在的格子编号。
+    correction: 结果是纸带上 1 的个数，头位置还受边界符和规则影响。例：▷1101◁ 计算 2+1，停机时纸带为 ▷111◁、头在第 5 格，结果是 3。
+  - claim: 把中间的分隔符改成 1，加法就完成了。
+    correction: 改完分隔符后纸带上有 x+y+1 个 1，多了一个；还要把最后一个 1 改成结束符才得到正确结果。例：2+1 改完分隔符时有 4 个 1。
+  cards:
+  - 08-turing-machine
+  resources:
+  - code/visualizations/turing_machine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:tm-equivalence
+  title: 多带模拟与等价
+  english: Multitape Simulation and Equivalence
+  group: turing
+  summary: 多带模型可以使程序更方便，但单带仍能模拟其计算。
+  learning_objectives:
+  - 区分可计算能力与运行效率。
+  self_check:
+    prompt: 多带图灵机更快，能否因此求解单带模型不可判定的问题？
+    answer: 不能；模拟可能有时间开销，但可计算能力等价，速度不改变可判定性边界。
+  pitfalls:
+  - claim: 单带能模拟多带，所以两种机器运行的步数一样多。
+    correction: 等价指能计算的问题集合相同；单带模拟多带的一步可能需要来回扫描多次，步数和实现复杂度可以明显更多。
+  - claim: 单向纸带的读写头只能往右走。
+    correction: “单向”指纸带只向一侧无限延伸，读写头仍可左右移动；双向纸带可以把原点两侧的位置交错折叠到一侧来模拟。
+  cards:
+  - 08-turing-machine
+  - computability-limits
+  resources:
+  - code/visualizations/TuringMachine.html
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:church-turing
+  title: 丘奇—图灵论题
+  english: Church–Turing Thesis
+  group: turing
+  summary: 把非形式化的有效计算观念与图灵机可计算性联系起来。
+  learning_objectives:
+  - 解释论题与形式系统内定理的区别。
+  self_check:
+    prompt: 为什么不把丘奇—图灵论题直接称作已经证明的数学定理？
+    answer: 其中“有效可执行过程”来自非形式化直觉，不能仅靠形式系统内证明穷尽这一观念。
+  pitfalls:
+  - claim: 图灵机、λ 演算、递归函数能算同一类函数，这一点也只是论题，无法证明。
+    correction: 这几种形式模型之间的等价可以严格证明。无法证明的是“直觉上的有效机械计算”与“图灵机可计算”相同这一联系。
+  - claim: 丘奇—图灵论题说明任何问题都有算法，任何物理过程都能被图灵机模拟。
+    correction: 论题只把有效机械计算与图灵机联系起来，不保证每个问题都可计算（停机问题就不可判定），也不是关于一切物理过程的已证定理。
+  cards:
+  - 08-turing-machine
+  - computability-limits
+  resources:
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:halting
+  title: 停机问题
+  english: Halting Problem
+  group: turing
+  summary: 不存在对任意程序与输入都终止且总能正确判断其是否停机的通用算法。
+  learning_objectives:
+  - 区分通用不可判定与具体运行尚未结束。
+  self_check:
+    prompt: 模拟器运行一万步后超时，是否证明该输入永不停止？
+    answer: 没有。只说明这次未观察到停机；特定程序仍可能证明终止，通用不可判定也不等于所有实例都无法分析。
+  pitfalls:
+  - claim: 停机判断器造不出来只是因为现在的计算机不够快，以后算力够了就行。
+    correction: 这是算法能力的边界，与速度无关。更快的机器只能更快观察到某些程序停机，对永不停机的程序仍无法在有限时间内给出结论。
+  - claim: 通用图灵机能模拟任何程序，所以它也能判断任何程序会不会停机。
+    correction: 模拟是照着一步步运行；目标程序不停，模拟也不停。模拟能力不等于提前判定停机的能力。
+  cards:
+  - computability-limits
+  - 08-turing-machine
+  resources:
+  - code/examples/08_turing_machine.py
+  - code/labs/lab-04-turing-machine/README.md
+  status: needs-review
+- id: topic:instruction-trace
+  title: 指令执行追踪
+  english: Instruction Execution Trace
+  group: systems
+  summary: 每执行一条指令，就按指令语义更新 PC、寄存器或内存中的某几项，其余保持不变。
+  learning_objectives:
+  - 逐条追踪教学机指令执行后 PC、通用寄存器与内存单元的取值。
+  - 把教学机指令拆成操作码、寄存器字段与地址字段的二进制编码。
+  self_check:
+    prompt: 教学机每条指令占 2 字节，M[4]=9、M[5]=15，程序从地址 20 起依次为 LOAD R2,[4]；ADD R2,[5]；STORE [6],R2。执行完 STORE 后，PC、R2、M[4]、M[6] 各是多少？按“操作码 4 位（ADD=0001）、寄存器号 4 位、地址 8 位”的教学机约定，ADD R2,[5] 的 16 位编码是什么？
+    answer: PC=26，R2=24，M[4]=9（读内存不改变原值），M[6]=24；ADD R2,[5] 编码为 0001 0010 0000 0101。
+  pitfalls:
+  - claim: LOAD R3,[5] 就是把数字 5 放进 R3。
+    correction: 方括号里的 5 是地址，LOAD 读取的是地址 5 处保存的内容 M[5]；地址和该地址里的数据是两个不同的数。
+  - claim: 每执行一条指令，PC 都加 2。
+    correction: 加 2 只是本教学机定长 2 字节、顺序执行时的约定；JMP 等跳转指令直接改写 PC，其他 ISA 的指令长度也可能不同。
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  - data-representation
+  resources: []
+  status: needs-review
+- id: topic:von-neumann-harvard
+  title: 冯·诺依曼结构与哈佛结构
+  english: Von Neumann vs. Harvard Architecture
+  group: systems
+  summary: 两者都执行存储程序，区别在于指令与数据共用还是分开存储及访问通路；判断真实处理器时要先说明讨论的是哪一层。
+  learning_objectives:
+  - 根据指令与数据的存放、访问通路判断一种组织方式属于哪类模型。
+  - 用“分离 L1 指令/数据缓存 + 统一主存”说明现代处理器的混合结构。
+  self_check:
+    prompt: 某处理器 L1 有独立的指令缓存和数据缓存，L2 缓存与主存统一保存指令和数据。有人说“它就是哈佛结构”，这句话哪里不准确？应怎样描述？
+    answer: 只有 L1 层是分离的，L2 与主存层是统一的；应说明层次，描述为“L1 分离、下层统一”的混合结构。
+  pitfalls:
+  - claim: 哈佛结构把指令和数据分开了，所以它不是存储程序计算机。
+    correction: 哈佛结构的指令同样编码成比特存在（指令）存储器中，由 CPU 读取执行；两者的区别在存放与访问通路是否分离，不在是否存储程序。
+  - claim: 哈佛结构能同时取指和读数据，所以一定比冯·诺依曼结构快。
+    correction: 分离通路减少了取指与访数据的竞争，但设计和管理更复杂；整体快慢还取决于缓存、流水线和具体程序，不能由结构名称直接推出。
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  resources: []
+  status: needs-review
+- id: topic:cpu-time
+  title: CPU 时间公式
+  english: CPU Time Equation
+  group: systems
+  summary: 同一任务的 CPU 时间 = 动态指令数 × 平均 CPI ÷ 时钟频率，主频只是其中一个因子。
+  learning_objectives:
+  - 用指令数、CPI 与频率计算并比较两台处理器运行同一程序的 CPU 时间。
+  - 在时钟周期与频率之间做单位换算。
+  self_check:
+    prompt: 某程序动态执行 2×10⁹ 条指令。处理器 X：平均 CPI=1.5，频率 3 GHz；处理器 Y：平均 CPI=1，频率 2.5 GHz。各需多少 CPU 时间？Y 的时钟周期是多少？
+    answer: X 为 2×10⁹×1.5÷(3×10⁹)=1.0 s；Y 为 2×10⁹×1÷(2.5×10⁹)=0.8 s，主频较低的 Y 更快；Y 的时钟周期为 1/2.5 GHz=0.4 ns。
+  pitfalls:
+  - claim: 主频更高的 CPU 跑同一个程序一定更快。
+    correction: 还要乘上指令数和 CPI；上题中 3 GHz 的 X 因 CPI 更大反而比 2.5 GHz 的 Y 慢。
+  - claim: 公式里的“指令数”就是程序源代码或汇编代码的行数。
+    correction: 应是运行时实际执行的动态指令数，循环体执行多少遍就计多少遍；I/O 与调度等待也不全包含在 CPU 时间里。
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  resources: []
+  status: needs-review
+- id: topic:pipeline
+  title: 五级流水线
+  english: Five-Stage Pipeline
+  group: systems
+  summary: 让不同指令在取指、译码、执行、访存、写回各阶段重叠推进，提高连续指令的吞吐率，而非缩短单条指令。
+  learning_objectives:
+  - 在理想模型下计算 n 条指令非流水（5n）与流水（n+4）所需的阶段周期数。
+  - 说明数据依赖、分支和资源冲突为什么会使实际加速低于理想值。
+  self_check:
+    prompt: 理想五级流水线（各阶段 1 周期、无停顿）执行 10 条指令需要多少周期？逐条执行需要多少？加速比是 5 吗？第 1 条指令本身从取指到写回用几个周期？
+    answer: 流水 10+4=14 周期，逐条 5×10=50 周期，加速比约 3.6，不是 5；第 1 条指令仍需 5 个周期。
+  pitfalls:
+  - claim: 五级流水线让每个程序都快 5 倍。
+    correction: 理想模型下 n 条指令加速比为 5n/(n+4)，只有 n 很大才趋近 5；数据依赖、分支和资源冲突造成停顿时还会更低。
+  - claim: 流水线让每条指令执行得更快。
+    correction: 单条指令仍要经过全部 5 个阶段；提高的是单位时间完成的指令数（吞吐率）。
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  resources: []
+  status: needs-review
+- id: topic:memory-locality
+  title: 存储层次与局部性
+  english: Memory Hierarchy and Locality
+  group: systems
+  summary: 寄存器、缓存、主存、辅存在容量、速度与成本间折中；程序访问有时间与空间局部性，缓存才能多次命中。
+  learning_objectives:
+  - 按行优先存储计算二维数组元素的偏移，并判断哪种遍历顺序空间局部性更好。
+  - 区分各层存储技术是否断电保留及典型用途。
+  self_check:
+    prompt: 一个 3 行 4 列矩阵按行连续存放，a[0][0] 偏移为 0。a[1][2] 的偏移是多少？按列遍历时，同一列内相邻两次访问的偏移相差几？按行遍历呢？
+    answer: a[1][2] 偏移 = 1×4+2 = 6；按列遍历同列相邻访问相差 4，按行遍历相差 1，按行遍历空间局部性更好。
+  pitfalls:
+  - claim: 内存条（DRAM）和 SSD 一样，断电后数据还在。
+    correction: SRAM 缓存与 DRAM 主存通常断电不保留；闪存（SSD）和磁盘才用于持久保存。
+  - claim: 交换循环顺序后变快，是因为执行的指令变少了。
+    correction: 两种遍历的指令数几乎相同，差别主要在访问地址是否连续、缓存命中多少，也就是数据搬运的代价。
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  resources:
+  - code/examples/08_cache_locality.py
+  status: needs-review
+- id: topic:process-states
+  title: 进程状态与上下文切换
+  english: Process States and Context Switch
+  group: systems
+  summary: 进程在运行、就绪、阻塞间按事件转换；切换任务时要保存并恢复 PC、寄存器等执行状态。
+  learning_objectives:
+  - 根据调度、时间片到、发出 I/O、I/O 完成等事件追踪进程状态。
+  - 说明暂停一个任务后要保存哪些执行状态才能继续运行。
+  self_check:
+    prompt: 单核上 X 正在运行，Y 就绪。依次发生：①X 时间片到，调度器选中 Y；②Y 请求读磁盘；③调度器选中 X；④Y 的磁盘读完成。事件①后 X 处于什么状态？事件②后 Y 呢？事件④后 X、Y 各处于什么状态？
+    answer: ①后 X 就绪；②后 Y 阻塞；④后 X 仍在运行，Y 从阻塞变为就绪，等待调度器选中才运行。
+  pitfalls:
+  - claim: 磁盘读完了，进程就立刻回到运行态。
+    correction: I/O 完成只让进程从阻塞变为就绪，表示可以竞争 CPU；何时运行由调度策略决定。
+  - claim: 暂停一个任务时只要记住 PC，就能接着运行。
+    correction: 寄存器里的中间结果等执行状态也必须保存并恢复，否则后续运算会用错值；OS 还要继续管理该进程的内存与资源。
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  resources: []
+  status: needs-review
+- id: topic:round-robin
+  title: 轮转调度
+  english: Round Robin Scheduling
+  group: systems
+  summary: 就绪队列先进先出，每个任务一次最多运行一个时间片，未完成就回到队尾；用响应时间与周转时间评价。
+  learning_objectives:
+  - 按约定的同一时刻入队规则追踪 RR 执行序列与完成时刻。
+  - 计算各任务的响应时间（首次运行−到达）与周转时间（完成−到达）。
+  self_check:
+    prompt: 单 CPU，时间片 q=2，无 I/O，忽略切换开销；同一时刻新到任务先入队、刚用完时间片的任务后入队。P 在 0 时刻到达需 3 单位，Q 在 1 到达需 2，R 在 2 到达需 1。写出执行序列、各完成时刻、平均响应时间与平均周转时间。
+    answer: 序列 P(0–2)、Q(2–4)、R(4–5)、P(5–6)；完成时刻 P=6、Q=4、R=5；响应 P0、Q1、R2，平均 1；周转 P6、Q3、R3，平均 4。
+  pitfalls:
+  - claim: 响应时间就是任务从到达到做完所用的时间。
+    correction: 那是周转时间；响应时间只算到首次获得 CPU 为止。上题 Q 的响应为 1，周转为 3。
+  - claim: 时间片越小越公平，所以越小越好。
+    correction: 时间片过小会频繁上下文切换，开销占比增大；过大则其他任务等待变长，行为接近先来先服务。
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  resources:
+  - code/visualizations/round_robin.html
+  status: needs-review
+- id: topic:race-condition
+  title: 共享更新与临界区
+  english: Race Condition and Critical Section
+  group: systems
+  summary: 一次“读—改—写”在机器层面分成多步，两个任务交错执行会丢失更新，整段读改写必须作为临界区互斥执行。
+  learning_objectives:
+  - 把一条共享更新语句拆成读、算、写，并构造导致错误结果的交错顺序。
+  - 指出需要互斥保护的完整代码段。
+  self_check:
+    prompt: 共享变量 s 初值为 5。任务 A 执行 s = s + 2，任务 B 执行 s = s − 1，二者都按“读入寄存器、计算、写回”三步进行，可任意交错。最终 s 可能是哪些值？给出得到 7 的一种交错。
+    answer: 可能是 6、7 或 4。得到 7：A 读 5，B 读 5，B 写回 4，A 写回 7（B 的更新丢失）。
+  pitfalls:
+  - claim: 源代码里 count += 1 只有一行，所以执行时不会被打断。
+    correction: 一行高级语言可能对应读、加、写多条指令，读入后、写回前都可能切换到另一个任务。
+  - claim: 两个任务都有写权限，或者只把“写回”那一句锁起来，就不会丢数据。
+    correction: 权限只决定能否访问，不协调先后；锁必须覆盖整个读—改—写，并且两个任务使用同一把锁。
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  resources:
+  - code/visualizations/shared_counter.html
+  - code/examples/09_interleavings.py
+  status: needs-review
+- id: topic:atomic-lock
+  title: 锁与原子获取
+  english: Lock and Atomic Acquire
+  group: systems
+  summary: 锁要求“检查是否空闲”和“设为占用”不可分割；test_and_set 返回旧值并置为占用，旧值为空闲者才获得锁。
+  learning_objectives:
+  - 用 test_and_set 的返回值判断哪个任务获得锁、哪个继续等待。
+  - 构造“先检查后设置”的普通标志被两个任务同时通过的交错。
+  self_check:
+    prompt: 锁初值为空闲。任务 C、A、B 依次调用原子的 test_and_set，各自得到什么旧值、谁进入临界区？随后 C 释放锁，B 先于 A 再次调用，结果如何？
+    answer: C 得到“空闲”并进入；A、B 得到“占用”继续等待；C 释放后 B 得到“空闲”进入，A 再调用仍得到“占用”。
+  pitfalls:
+  - claim: 用一个普通布尔变量 locked，先 if 判断为 false 再赋值 true，就是一把锁。
+    correction: 判断与赋值之间可被插入：A 判断为 false、B 也判断为 false，随后两者都设为 true 并进入临界区，互斥失败。
+  - claim: 只要加了锁，程序就正确了。
+    correction: 锁错对象、保护范围不全或获取顺序不一致，仍会出现丢失更新或死锁。
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  resources:
+  - code/visualizations/shared_counter.html
+  status: needs-review
+- id: topic:deadlock
+  title: 死锁的条件与预防
+  english: Deadlock Conditions and Prevention
+  group: systems
+  summary: 互斥、占有并等待、不可抢占、循环等待同时成立才会出现经典资源死锁；破坏其一即可预防，如统一获取顺序。
+  learning_objectives:
+  - 从资源持有与等待关系中找出循环等待，并逐条对照四个必要条件。
+  - 区分预防、避免、检测与解除各在死锁发生前还是发生后起作用。
+  self_check:
+    prompt: T1 持有打印机、等扫描仪；T2 持有扫描仪、等绘图仪；T3 持有绘图仪、等打印机，三种设备各一台且不能强行收回。是否死锁？若规定所有任务都按“打印机→扫描仪→绘图仪”顺序申请，T3 应怎样申请？这属于哪类处理？
+    answer: 形成 T1→T2→T3→T1 的循环等待，四个条件同时成立，死锁；T3 须先申请打印机、再申请绘图仪，从而破坏循环等待，属于预防。
+  pitfalls:
+  - claim: 任务在等待资源，就是发生了死锁。
+    correction: 普通阻塞在资源释放或事件到来后会继续；死锁是若无外力干预，相关任务永远无法推进。
+  - claim: 四个条件只要满足一个，就会死锁。
+    correction: 四个是必要条件，须同时成立；反过来，破坏任意一个就能预防这一类死锁。
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  resources: []
+  status: needs-review
+- id: topic:verifiable-requirement
+  title: 可验证的需求
+  english: Verifiable Requirement
+  group: software
+  summary: 把客户的口头描述追问清楚，写成带编号、可度量、可验证、可追踪的条目，并对应验收用例。
+  learning_objectives:
+  - 对一句模糊需求提出边界、异常与责任方面的澄清问题。
+  - 把模糊需求改写成带编号、可用测试检查的条目。
+  self_check:
+    prompt: 需求原话是“体温超标要报警”。写出三个必须澄清的问题，并改写成一条可验证的需求。
+    answer: 可问：阈值是多少（如 ≥37.3℃）？单次读数还是连续几次才报警？多久内、以什么方式提醒谁？传感器失效怎么办？示例：REQ-7 连续两次读数 ≥37.3℃ 时，5 秒内亮红灯并记录时间；单次超标不报警。
+  pitfalls:
+  - claim: 客户怎么说，就照原话写进需求文档。
+    correction: 原话常缺少异常输入、边界、清零与复位权限等条件；不追问就无法写出能判定通过与否的验收用例。
+  - claim: “系统要快、要安全”就是合格的需求。
+    correction: 无法测量就无法验证，应写成可检查的指标与条件，如“95% 的查询在 1 秒内返回”。
+  cards:
+  - 10-software-engineering
+  resources: []
+  status: needs-review
+- id: topic:architecture-style
+  title: 软件体系结构风格
+  english: Software Architectural Style
+  group: software
+  summary: 管道与过滤器让数据逐步变换，主程序/子程序由上层调用下层完成子任务；按数据流与控制需求选择并承担取舍。
+  learning_objectives:
+  - 根据系统的数据流与控制方式判断适用的体系结构风格。
+  - 说明每种风格在替换、复用和共享状态方面的取舍。
+  self_check:
+    prompt: 系统甲把显微图像依次做去噪→分割→细胞计数→生成报表，每步只接收上一步的输出；系统乙由主控模块根据刷卡结果调用认证、报警、开门模块。它们分别属于哪种风格？把甲的去噪换成新算法，需要满足什么前提才方便？
+    answer: 甲是管道与过滤器（数据流），乙是主程序/子程序（调用与返回）；只要新去噪步骤的输入输出格式不变，就可单独替换和测试。
+  pitfalls:
+  - claim: 体系结构图里的连线表示模块执行的先后顺序。
+    correction: 调用与返回图中的连线表示调用关系，不表示时间顺序；执行先后要看时序图。
+  - claim: 管道与过滤器步骤清楚，适合所有系统。
+    correction: 它适合逐步数据变换；需要大量共享状态、频繁交互和分支判断的业务（如门锁认证）更适合调用与返回结构。
+  cards:
+  - 10-software-engineering
+  resources: []
+  status: needs-review
+- id: topic:component-roles
+  title: 构件职责划分
+  english: Component Responsibility
+  group: software
+  summary: 把构件分成负责交互的边界类、负责协调的控制类和保存业务数据的实体类，每个构件只承担一项职责并通过接口协作。
+  learning_objectives:
+  - 为给定场景把各部分归入边界类、控制类或实体类。
+  - 用单一职责原则说明为什么不让一个类包揽全部工作。
+  self_check:
+    prompt: 图书馆自助借书机包含：扫码与显示界面、协调整个借书流程的模块、读者借阅记录、图书信息记录、出书机械的接口。分别归入边界类、控制类、实体类中的哪一种？
+    answer: 扫码与显示界面、出书机械接口为边界类；协调借书流程的模块为控制类；读者借阅记录、图书信息记录为实体类。
+  pitfalls:
+  - claim: 让控制器自己读数据库、比对密码、驱动开门电机，一个类全包最简单。
+    correction: 职责混在一起，改一处会牵连全局，也难以单独测试；应拆成各有单一职责的构件，经接口协作。
+  - claim: 类和对象是一回事。
+    correction: 类是模板，定义一类对象共有的数据与操作；对象是类的具体实例，各自保存状态，例如每扇门有自己的错误次数。
+  cards:
+  - 10-software-engineering
+  resources: []
+  status: needs-review
+- id: topic:black-box-testing
+  title: 黑盒测试设计
+  english: Black-Box Test Design
+  group: software
+  summary: 不看内部代码，只依据外部规格用等价类划分和边界值选择输入，并与依据内部路径设计的白盒测试互补。
+  learning_objectives:
+  - 用等价类划分与边界值为一个输入规格选出测试输入及预期结果。
+  - 根据设计依据区分黑盒测试与白盒测试。
+  self_check:
+    prompt: 某函数只接受 1–120（含端点）的整数年龄，其他输入报错。用等价类划分和边界值各选测试输入，并说明预期。
+    answer: 等价类：有效类取 30 等，无效类取 −5 与 200 等（还可加非整数或空输入）；边界值取 0、1、120、121；预期 1、120、30 接受，0、121、−5、200 报错。
+  pitfalls:
+  - claim: 设计的测试全部通过，说明程序没有错误。
+    correction: 测试只能暴露错误，不能证明错误不存在；通过只说明在这些用例和条件下行为符合预期。
+  - claim: 黑盒测试要先读懂代码里的分支再设计用例。
+    correction: 依据内部分支与路径设计的是白盒测试；黑盒测试只依据外部规格和可观察的输入输出。
+  cards:
+  - 10-software-engineering
+  - reproducible-computing
+  resources: []
+  status: needs-review
+- id: topic:state-transition-testing
+  title: 状态转换测试
+  english: State Transition Testing
+  group: software
+  summary: 当结果依赖历史时，按状态图中的状态、事件与预期结果设计输入序列；修复后要重跑原用例与新反例。
+  learning_objectives:
+  - 根据状态与转换规则写出输入序列的预期结果。
+  - 设计一条能暴露“状态未正确更新”缺陷的输入序列。
+  self_check:
+    prompt: 某 App 规定连续 5 次密码错误后锁定，锁定后正确密码也拒绝；输对一次后错误次数清零。写出序列 (a) 错×4、对、错×4、对 和 (b) 错×5、对 的最终结果。若实现漏掉了“输对清零”，哪个序列能发现它？
+    answer: (a) 两次输对都登录成功；(b) 已锁定，最后的正确密码被拒绝。序列 (a) 能发现缺陷：不清零时第二轮第 1 次错误就累计到 5 次而锁定，最后的正确密码被拒。
+  pitfalls:
+  - claim: 每种输入单独测一遍，就把功能测全了。
+    correction: 同一输入在不同状态下结果不同（如锁定前后的正确密码），必须按状态图设计输入序列。
+  - claim: 修好缺陷后，只要重跑那条新反例就行。
+    correction: 修改可能破坏原有行为，应重跑原有用例和新增反例（回归测试）。
+  cards:
+  - 10-software-engineering
+  resources: []
+  status: needs-review
+- id: topic:security-goals
+  title: 安全目标与攻击类型
+  english: Security Goals and Attack Types
+  group: security
+  summary: 先判断事件损害的是机密性、完整性、可用性还是身份真实性，再选择对应的防护机制。
+  learning_objectives:
+  - 把窃听、篡改、中断、伪造四类攻击分别对应到受损的安全目标。
+  - 说明某一机制（如加密）为什么解决不了另一目标（如可用性）的问题。
+  self_check:
+    prompt: 医院信息系统出现三件事：①病历文件被外包人员私自拷走；②处方中的剂量被改了一位数；③挂号高峰时服务器被大量垃圾请求压垮。各损害哪个安全目标？
+    answer: ①机密性；②完整性；③可用性。三者需要不同措施，例如加密与访问控制、签名或完整性校验、备份与抗拒绝服务。
+  pitfalls:
+  - claim: 数据加密了，系统就安全了。
+    correction: 加密主要保护机密性；数据被改写需要完整性校验或签名，服务被挤垮属于可用性问题，加密都解决不了。
+  - claim: 只有数据泄露才算安全事故，打不开不算。
+    correction: 授权用户无法及时访问同样是安全事故，损害的是可用性，例如拒绝服务攻击。
+  cards:
+  - 12-information-security
+  resources: []
+  status: needs-review
+- id: topic:classical-ciphers
+  title: 古典替换密码与频率分析
+  english: Classical Substitution Ciphers and Frequency Analysis
+  group: security
+  summary: 凯撒密码按固定偏移取模替换，单表替换保留字母频率，恩格玛机靠转子步进让替换关系随按键变化。
+  learning_objectives:
+  - 用编号 0–25 和 mod 26 完成凯撒加解密，并说明穷举空间。
+  - 解释固定替换为何会泄露频率规律，以及状态变化的替换有何不同。
+  self_check:
+    prompt: 用右移 4 的凯撒密码加密 ZEBRA；不知道偏移量的攻击者最多需要尝试几种偏移？
+    answer: 密文为 DIFVE（Z 越过末尾回到 D）；偏移只有 26 种（含不移位），逐一尝试即可破解。
+  pitfalls:
+  - claim: 单表替换有 26! 种密钥，没法穷举，所以很安全。
+    correction: 固定替换保留了字母出现频率和重复模式，攻击者用频率分析即可逐步猜出对应关系，不需要穷举全部密钥。
+  - claim: 在恩格玛机上连续按同一个字母，得到的密文字母一定相同。
+    correction: 每次按键前转子先步进，替换关系随之改变，同一明文字母的密文可能不同（也可能偶然重复）。
+  cards:
+  - 12-information-security
+  resources:
+  - code/visualizations/enigma.html
+  status: needs-review
+- id: topic:public-key-encryption
+  title: 对称加密与公钥加密
+  english: Symmetric and Public-Key Encryption
+  group: security
+  summary: 对称加密双方共用一把秘密密钥，难点在安全共享；公钥加密中保密要用接收者的公钥加密、接收者私钥解密。
+  learning_objectives:
+  - 判断“给某人保密”时应使用谁的哪把钥匙加密和解密。
+  - 说明对称加密的密钥分发难题，以及实际中公钥机制与对称算法如何配合。
+  self_check:
+    prompt: Alice 想让一份实验数据只有 Bob 能读懂，她用自己的私钥处理后发出。能达到目的吗？应怎样做？
+    answer: 不能。Alice 的公钥人人可得，任何人都能还原。应使用 Bob 的公钥加密，只有持有 Bob 私钥的 Bob 能解密；还要先核实该公钥确实属于 Bob。
+  pitfalls:
+  - claim: 收到用我的公钥加密的消息，就能确定是某某发的。
+    correction: 公钥是公开的，任何人都能用它加密，加密本身不能证明发送者身份；证明来源要靠发送者的签名。
+  - claim: 有了公钥加密，就不再需要对称加密了。
+    correction: 实际中常组合使用：公钥机制帮助认证与密钥建立，再用对称算法加密大量数据。
+  cards:
+  - 12-information-security
+  resources: []
+  status: needs-review
+- id: topic:rsa
+  title: RSA 小整数计算
+  english: RSA with Small Integers
+  group: security
+  summary: 选两个质数得 n 与 φ(n)，取与 φ(n) 互质的 e，求模逆元 d；用 c=mᵉ mod n 加密、m=cᵈ mod n 解密。
+  learning_objectives:
+  - 由给定 p、q、e 计算 n、φ(n)、d，并完成一次小整数加密。
+  - 区分“计算能正确还原”与“参数足够安全”。
+  self_check:
+    prompt: 取 p=5、q=11、e=3。求 n、φ(n) 和 d，并加密 m=2。
+    answer: n=55，φ(n)=40；d=27，因为 3×27=81，除以 40 余 1；c=2³ mod 55=8。可验证 8²⁷ mod 55=2（逐次平方取余）。
+  pitfalls:
+  - claim: d 就是 e 的倒数 1/e。
+    correction: d 是模 φ(n) 意义下的逆元，满足 e×d 除以 φ(n) 余 1，是整数而不是分数。
+  - claim: 小整数例子能算对，说明这套 RSA 参数是安全的。
+    correction: 正确性不等于安全性。n=55 一眼可分解成 5×11，攻击者能重建 φ(n) 和 d；实际 RSA 需要大参数、标准编码与填充和可靠实现。
+  cards:
+  - 12-information-security
+  resources:
+  - code/visualizations/rsa.html
+  status: needs-review
+- id: topic:digital-signature
+  title: 哈希、数字签名与防重放
+  english: Hash, Digital Signature and Replay Defense
+  group: security
+  summary: 哈希生成固定长度摘要；发送者私钥签名、发送者公钥验证，提供来源与完整性证据；签名有效的旧消息还要靠挑战、时间戳或序列号识别重放。
+  learning_objectives:
+  - 说出签名与验签分别使用谁的哪把钥匙，以及签名不提供什么。
+  - 判断一条验签通过的消息还需检查哪些新鲜性信息才能执行。
+  self_check:
+    prompt: 智能门禁收到一条“开门”指令，签名验证通过，但它携带的序列号与 10 分钟前已执行的一条完全相同。应执行吗？为什么？
+    answer: 不应执行。签名只证明来源与内容未被改，不证明这是新消息；序列号重复说明可能是重放，应拒绝。
+  pitfalls:
+  - claim: 验签通过就说明这条指令可以执行。
+    correction: 攻击者可记录过去的合法报文原样重发，签名依然有效；接收方还要检查受认证保护的挑战、时间戳或序列号，拒绝重复请求。
+  - claim: 下载页面上的哈希值和文件对得上，就证明文件来自官方。
+    correction: 裸哈希任何人都能计算，不能证明来源；若页面被一起篡改，文件和哈希可同时被替换。证明来源需要签名并核验公钥归属。另外哈希没有解密操作。
+  cards:
+  - 12-information-security
+  resources: []
+  status: needs-review
+- id: topic:packet-forwarding
+  title: 路由与逐跳转发
+  english: Routing and Hop-by-Hop Forwarding
+  group: network
+  summary: 路由是全局地确定路径并生成转发表；转发是每台路由器按分组的目的地址查本地表、选出接口与下一跳。
+  learning_objectives:
+  - 按各路由器的本地转发表追踪分组经过的设备、出口与累计处理时延。
+  - 区分路由（全局、生成表）与转发（本地、查表）。
+  self_check:
+    prompt: P1 直连 P2 和 P3。各路由器到主机 T 的下一跳：P1→P2，P2→P3，P3→P4，P4 直接交付 T；处理时延 P1 为 3 ms、P2 为 5 ms、P3 为 2 ms、P4 为 1 ms。分组从 P1 出发，经过哪些路由器、累计处理时延多少？若只把 P1 的表项改为下一跳 P3 呢？
+    answer: 原路径 P1→P2→P3→P4，3+5+2+1=11 ms；改后 P1→P3→P4，3+2+1=6 ms。每台路由器只按自己的本地表决定下一跳。
+  pitfalls:
+  - claim: 源主机或第一台路由器会算好整条路径，分组按这条路线一路走到底。
+    correction: 每台路由器只读分组头中的目的地址、查自己的当前转发表决定出口，路径是逐跳形成的。
+  - claim: 接口编号在全网是统一的，“3 号口”在哪台路由器上都指同一条线路。
+    correction: 出口编号只在本设备内有意义，不同路由器的 3 号口连向不同邻居。
+  cards:
+  - 11-computer-network
+  resources:
+  - code/visualizations/packet_routing.html
+  status: needs-review
+- id: topic:protocol-layering
+  title: 协议分层与封装
+  english: Protocol Layering and Encapsulation
+  group: network
+  summary: 每层只对上层提供服务、与对端同层按协议交互；发送端自上而下逐层加首部封装，接收端自下而上解封装。课上用 TCP/IP 四层模型，概念卡的五层模型把网络接口层再拆为链路层和物理层，两种划分职责一致。
+  learning_objectives:
+  - 写出 TCP/IP 四层的封装顺序及各层数据单元（报文段、分组、帧）。
+  - 对照 OSI 七层与 TCP/IP 四层的大致对应关系。
+  self_check:
+    prompt: 主机 A 的聊天软件发出一条消息，经一台交换机、一台路由器到达主机 B。写出发送端按 TCP/IP 四层的封装顺序；路由器和交换机分别最高处理到哪一层？
+    answer: 应用层消息 → 传输层报文段 → 网际层分组（数据报）→ 网络接口层帧，再以比特发出。路由器处理到网络层（网际层），交换机处理到链路层。
+  pitfalls:
+  - claim: TCP/IP 的应用层就等于 OSI 的应用层。
+    correction: TCP/IP 应用层大致包含 OSI 的应用层、表示层和会话层；网络接口层对应 OSI 的数据链路层和物理层。
+  - claim: 接收端也从应用层开始往下处理数据。
+    correction: 接收端顺序相反，从物理层收到比特后逐层向上解封装，每层去掉本层首部再交给上层。
+  cards:
+  - 11-computer-network
+  - ext-web-technologies
+  resources: []
+  status: needs-review
+- id: topic:transport-addressing
+  title: IP 地址、端口与 TCP/UDP
+  english: IP Address, Port, TCP and UDP
+  group: network
+  summary: 目的 IP 地址让路由器把分组送到目标主机，端口把数据交给主机上的具体程序；TCP 提供可靠有序的字节流，UDP 提供尽力交付的数据报。
+  learning_objectives:
+  - 判断一个投递动作读取的是 IP 地址、端口还是链路地址，并说出所属层。
+  - 根据是否需要可靠有序，在 TCP 与 UDP 服务之间做出判断。
+  self_check:
+    prompt: 同一台服务器同时运行 Web 服务和实验记录导出服务。①发往两个服务的分组，目的 IP 地址相同吗？服务器靠什么把数据交给正确的程序？②导出的记录文件要求不丢、不乱序，应依赖哪种传输服务？
+    answer: ①目的 IP 相同（同一主机接口），靠传输层的目的端口区分程序；②依赖 TCP 提供的可靠、有序字节流。
+  pitfalls:
+  - claim: IP 地址就能区分同一台电脑上的不同程序。
+    correction: IP 地址只把分组送到主机的网络接口；区分主机上的应用通信端点要靠端口。
+  - claim: UDP 不可靠，所以建在 UDP 上的应用都不可靠。
+    correction: 可靠性可以由上层补足，例如 HTTP/3 使用的 QUIC 在 UDP 之上提供可靠数据流和拥塞控制。
+  cards:
+  - 11-computer-network
+  - ext-web-technologies
+  resources: []
+  status: needs-review
+- id: topic:congestion-flow-control
+  title: 拥塞控制与流量控制
+  english: Congestion Control and Flow Control
+  group: network
+  summary: 进入链路的速率持续超过链路发送速率时队列增长，需要拥塞控制按网络承载能力降速；接收方来不及接收时用流量控制限制发送方。
+  learning_objectives:
+  - 用“到达速率 − 发送速率”计算队列每秒净增量，并判断扩大缓冲的作用。
+  - 根据瓶颈在网络还是接收方，区分拥塞控制与流量控制。
+  self_check:
+    prompt: 三个网关各以 4 Mbit/s 持续上报，共用 10 Mbit/s 出口，缓冲还剩 6 Mbit 空间，忽略协议开销。队列每秒净增多少？大约多久后缓冲被填满？把缓冲加大一倍能根治吗？
+    answer: 净增 12−10=2 Mbit/s，约 3 s 后填满；加大缓冲只能推迟溢出，持续的供需差额需降低发送负载或增加出口容量。
+  pitfalls:
+  - claim: 缓冲区足够大，就不会有拥塞问题。
+    correction: 只要到达速率持续大于发送速率，队列就会一直增长；更大的缓冲只推迟丢包，还会增加排队时延。
+  - claim: 接收端处理不过来、缓冲快满了，就是网络拥塞。
+    correction: 网络路径可能很空闲，这是接收方能力不足，应由流量控制处理；拥塞控制关注的是网络负载。
+  cards:
+  - 11-computer-network
+  resources: []
+  status: needs-review
+- id: topic:iot-sensing
+  title: 物联网：WSN、RFID 与 5G
+  english: 'IoT: WSN, RFID and 5G'
+  group: network
+  summary: 传感器把被测量转成可用信号，多节点可自组织成多跳的无线传感器网络；RFID 通过射频读取对象标识；5G 为大量设备提供移动接入。
+  learning_objectives:
+  - 根据场景需要产生的数据，选择传感器、RFID 或移动接入。
+  - 说明 WSN 中传感器节点、汇聚节点与管理节点的分工。
+  self_check:
+    prompt: 一个冷链药品仓库需要：①每 5 分钟记录各货架温度；②出入库时自动识别每箱药品的编号；③偏远分仓没有有线网络，需要把数据传回总部。分别对应哪类技术？
+    answer: ①温度传感器（多点可组成无线传感器网络）；②RFID 电子标签加读写器；③5G 等移动无线接入。
+  pitfalls:
+  - claim: 无线传感器网络里，每个节点都直接把数据发给服务器。
+    correction: WSN 是多跳自组织网络，节点之间协作转发，经汇聚节点再传到管理节点或后端。
+  - claim: 5G 宣传的峰值速率，就是每个用户都能持续拿到的速度。
+    correction: 峰值速率不等于每位用户的持续吞吐，实际性能取决于场景、部署与覆盖、容量之间的权衡。
+  cards:
+  - 11-computer-network
+  resources: []
+  status: needs-review
+- id: topic:relational-keys
+  title: 主键与外键
+  english: Primary Key and Foreign Key
+  group: data
+  summary: 主键唯一且非空地标识一行记录；外键引用另一张表的主键，把多张表联系起来并防止“指向不存在对象”的记录。
+  learning_objectives:
+  - 为给定的两三张表指出主键、外键及其引用方向。
+  - 判断一次插入或删除是否破坏参照完整性。
+  self_check:
+    prompt: 样品(样品号, 材料) 与 测量(测量号, 样品号, 强度) 两表，样品号与测量号各自唯一。写出两表主键和外键；若向测量表插入一行，其样品号为 S9，而样品表中没有 S9，会发生什么？
+    answer: 样品表主键为样品号，测量表主键为测量号；外键为 测量.样品号，引用 样品.样品号。插入 S9 违反参照完整性，有外键约束的数据库会拒绝这次插入。
+  pitfalls:
+  - claim: 外键也是键，所以外键列的值也不能重复。
+    correction: 外键允许重复：同一样品可以有多条测量记录，测量表里样品号出现多次是正常的；外键要求的是非空值必须在被引用表中存在。
+  - claim: 姓名能区分表里现在这几个人，就可以拿姓名当主键。
+    correction: 主键要对今后所有记录都唯一且非空；重名随时可能出现，所以通常另设学号、编号等标识列。
+  cards:
+  - 13-database
+  resources:
+  - code/examples/13_database.py
+  - code/labs/lab-05-database/README.md
+  status: needs-review
+- id: topic:selection-projection
+  title: 选择与投影
+  english: Selection and Projection
+  group: data
+  summary: 选择 σ 按条件筛行，投影 π 取出指定列；SQL 的 WHERE 对应选择，SELECT 后的列名对应投影。
+  learning_objectives:
+  - 把一条单表 SQL 查询改写成 σ 与 π 的组合并写出结果。
+  - 区分 SQL 默认保留重复行与关系代数投影按集合去重。
+  self_check:
+    prompt: 测量表有四行 (M1,S1,300)、(M2,S1,320)、(M3,S2,280)、(M4,S3,350)，列为(测量号, 样品号, 强度)。查询 SELECT 样品号 FROM 测量 WHERE 强度 >= 300 对应怎样的关系代数式？SQL 返回几行？关系代数结果是什么？
+    answer: π[样品号](σ[强度≥300](测量))。σ 留下 M1、M2、M4；SQL 返回 S1、S1、S3 共 3 行；关系代数投影按集合去重，结果为 {S1, S3}。
+  pitfalls:
+  - claim: SQL 里的 SELECT 对应关系代数的“选择”运算。
+    correction: 名字容易混淆：WHERE 才对应选择 σ（筛行），SELECT 后面的列清单对应投影 π（取列）。
+  - claim: 先投影还是先选择都一样，可以随意调换。
+    correction: 若投影先把选择条件要用的列去掉了，就无法再按该列筛选；只有投影保留了条件所需的列时，两者才可交换。
+  cards:
+  - 13-database
+  resources:
+  - code/examples/13_database.py
+  - code/labs/lab-05-database/README.md
+  status: needs-review
+- id: topic:relational-set-join
+  title: 集合运算、笛卡尔积与连接
+  english: Set Operations, Cartesian Product and Join
+  group: data
+  summary: 并、交、差作用于结构相同的两张表；笛卡尔积把两表的每一行两两配对，连接相当于在笛卡尔积上再按匹配条件筛选。
+  learning_objectives:
+  - 根据两表行数和重合行数，算出并、交、差、笛卡尔积的结果行数。
+  - 说明连接与笛卡尔积的区别，并把多表查询分解为“积—选择—投影”。
+  self_check:
+    prompt: 表 P 有 4 行，表 Q 有 3 行，两表列结构相同且恰有 2 行完全相同。P∪Q、P∩Q、P−Q、Q−P、P×Q 各有几行？
+    answer: 并 5 行，交 2 行，P−Q 2 行，Q−P 1 行，P×Q 有 4×3=12 行。
+  pitfalls:
+  - claim: 笛卡尔积就是把两张表连接起来，二者是一回事。
+    correction: 笛卡尔积不看任何条件、把所有行两两配对（m×n 行）；连接只保留满足匹配条件（如外键等于主键）的配对，可理解为“积 + 选择”。
+  - claim: 差运算和并运算一样，交换两张表的顺序结果不变。
+    correction: 并、交可交换，差不可交换：P−Q 是在 P 中且不在 Q 中的行，与 Q−P 一般不同。
+  cards:
+  - 13-database
+  resources:
+  - code/examples/13_database.py
+  status: needs-review
+- id: topic:selection-pushdown
+  title: 选择下推与查询优化
+  english: Selection Pushdown
+  group: data
+  summary: 多表内连接查询中，把只涉及单表的筛选条件提前到连接之前执行，可在结果不变的前提下大幅缩小中间结果。
+  learning_objectives:
+  - 估算选择下推前后参与组合的候选行数。
+  - 判断一个筛选条件能否下推到某一张表。
+  self_check:
+    prompt: 样品表 2000 行（钛合金占 5%），测量表 50000 行（某日测量占 2%），设备表 50 行（拉伸机占 10%）。查询某日用拉伸机测过的钛合金样品。直接做三表笛卡尔积有多少组合？三个单表条件下推后呢？
+    answer: 直接相乘为 2000×50000×50 = 5×10⁹；下推后为 (2000×5%)×(50000×2%)×(50×10%) = 100×1000×5 = 5×10⁵，缩小约一万倍。
+  pitfalls:
+  - claim: 选择下推是为了更快，代价是结果可能少几行。
+    correction: 对内连接中只依赖单表的条件，提前筛选与最后筛选得到的结果完全相同，只是中间结果更小。
+  - claim: 所有 WHERE 条件都能下推到某一张表上提前执行。
+    correction: 涉及两张表的条件（如 测量.样品号 = 样品.样品号）必须等两表都参与后才能判断，只能在连接时使用，不能推到单表扫描处。
+  cards:
+  - 13-database
+  resources:
+  - code/examples/13_database.py
+  status: needs-review
+- id: topic:chart-selection
+  title: 按分析任务选图
+  english: Choosing Charts by Analytic Task
+  group: data
+  summary: 先明确要比较、看变化、看分布、看关系还是看构成，再选条形图、折线图、直方图/箱线图、散点图或饼图，并避免截断坐标轴等误导。
+  learning_objectives:
+  - 为给定的分析问题选择图表类型并说明理由。
+  - 指出一张图中夸大差异或误导比较的设计。
+  self_check:
+    prompt: 为下列问题各选一种图：(a) 比较 5 种材料的平均强度；(b) 一台传感器 24 小时逐时温度；(c) 200 个样品强度的分布及离群值；(d) 加工温度与强度两个数值变量是否相关；(e) 一笔经费在 4 个互不重叠科目上的占比。
+    answer: (a) 条形图；(b) 折线图；(c) 直方图或箱线图；(d) 散点图；(e) 饼图或百分比堆叠图（类别少时）。
+  pitfalls:
+  - claim: 条形图纵轴从哪里开始都可以，只要刻度标清楚。
+    correction: 条形长度本身编码数值。两组值 98 与 100，若纵轴从 96 起，条长变成 2 与 4，看上去差一倍，实际只差约 2%；条形图通常应从 0 起，截断须醒目说明。
+  - claim: 饼图能表现任何一组数的比例，类别再多也可以。
+    correction: 饼图要求各部分非负、互不重叠且合起来是有意义的整体；类别很多时扇区难以比较，改用排序后的条形图更清楚。
+  cards:
+  - 15-data-visualization
+  - hci-accessibility
+  resources:
+  - code/examples/15_visualization.py
+  status: needs-review
+- id: topic:data-preprocessing
+  title: 数据预处理与特征尺度
+  english: Data Preprocessing and Feature Scaling
+  group: mining
+  summary: 挖掘前要清洗、集成、归约、变换数据；量纲不同的特征直接算距离时，数值大的特征会主导结果。
+  learning_objectives:
+  - 判断一个数据质量问题应由清洗、集成、归约还是变换处理。
+  - 计算换单位前后的欧氏距离，说明为什么距离型算法要先标准化。
+  self_check:
+    prompt: 三位客户（年龄, 月薪）为 甲(25, 6000)、乙(45, 6100)、丙(26, 9000)。月薪以“元”计时，甲离谁更近？改以“千元”计后呢？
+    answer: 以元计：甲乙 ≈ √(20²+100²) ≈ 102，甲丙 ≈ √(1²+3000²) ≈ 3000，甲离乙更近；以千元计：甲乙 ≈ √(400+0.01) ≈ 20，甲丙 = √(1+9) ≈ 3.2，甲离丙更近。只改单位就改变了近邻，说明距离受量纲支配，需先标准化。
+  pitfalls:
+  - claim: 数据量够大，算法够强，预处理可有可无。
+    correction: “垃圾进，垃圾出”：错误、缺失、重复、单位不一致会直接带进挖掘结果，数据越多这些问题也越多。
+  - claim: 任何挖掘算法都必须先把特征归一化。
+    correction: 归一化主要影响依赖距离的方法（如 K-means、DBSCAN）；决策树按单个特征的阈值切分，对单调缩放不敏感。
+  cards:
+  - 14-data-mining
+  - data-lifecycle-governance
+  resources:
+  - code/labs/lab-06-clustering/README.md
+  status: needs-review
+- id: topic:association-metrics
+  title: 支持度、置信度与提升度
+  english: Support, Confidence and Lift
+  group: mining
+  summary: 支持度看组合在全部交易中出现的比例，置信度看买了前项时买后项的比例，提升度把置信度与后项的总体比例相比，判断关联是否高于随机。
+  learning_objectives:
+  - 从交易表计算一条规则 X→Y 的支持度、置信度和提升度。
+  - 用提升度是否大于 1 解释关联方向与强弱。
+  self_check:
+    prompt: 5 笔交易为 {A,B}、{A,B,C}、{A}、{B,C}、{B}。计算 A→B 的支持度、置信度和提升度，并判断买 A 的顾客是否比一般顾客更常买 B。
+    answer: 含 A 共 3 笔，含 B 共 4 笔，A、B 同现 2 笔。支持度 2/5 = 0.4；置信度 2/3 ≈ 0.67；B 总体支持度 4/5 = 0.8；提升度 (2/3)÷(4/5) = 5/6 ≈ 0.83 < 1，买 A 的交易中 B 反而略少见。
+  pitfalls:
+  - claim: 置信度达到 67%，说明买 A 会带动买 B。
+    correction: 还要和 B 的总体比例比较：上题 B 本身出现在 80% 的交易里，提升度 < 1；而且即使提升度 > 1，共现也不等于因果。
+  - claim: A→B 和 B→A 的置信度一样，因为同现次数相同。
+    correction: 支持度对称，置信度不对称：上题 A→B 为 2/3，B→A 为 2/4 = 1/2，分母分别是含 A 与含 B 的交易数。
+  cards:
+  - 14-data-mining
+  - probability-uncertainty
+  resources: []
+  status: needs-review
+- id: topic:apriori-pruning
+  title: Apriori 剪枝
+  english: Apriori Pruning
+  group: mining
+  summary: 频繁项集的每个子集都频繁，所以只要一个候选含有非频繁子集就可直接剪掉，只对剩余候选逐层计数。
+  learning_objectives:
+  - 从频繁 k 项集生成 k+1 项候选，并标出可直接剪掉的候选。
+  - 区分“可以剪枝”与“必须实际计数才能判断”的候选。
+  self_check:
+    prompt: 6 笔交易为 {P,Q,R}、{P,Q}、{P,R}、{Q,R}、{P,Q,R}、{S}，最小支持计数为 3。含 S 的候选还要计数吗？{P,Q,R} 能直接剪掉吗？它是否频繁？
+    answer: S 只出现 1 次，非频繁，含 S 的候选全部剪掉不必计数。PQ、PR、QR 各出现 3 次均频繁，所以 {P,Q,R} 不能剪枝，必须实际计数：只出现 2 次 < 3，非频繁。
+  pitfalls:
+  - claim: 一个项集的子集全都频繁，它自己也一定频繁。
+    correction: 反过来不成立。上题 {P,Q,R} 的三个 2 项子集都频繁，但它本身只出现 2 次；剪枝只能排除候选，不能代替计数。
+  - claim: 把最小支持度调高，能找到更多频繁项集。
+    correction: 门槛越高，达标的组合越少；最小支持度越低，频繁项集越多。
+  cards:
+  - 14-data-mining
+  resources: []
+  status: needs-review
+- id: topic:kmeans
+  title: K-means 聚类
+  english: K-means Clustering
+  group: mining
+  summary: 给定簇数 k，交替执行“每个点归到最近中心”和“中心移到本簇均值”，直到分组不再变化；结果受初始中心和离群点影响。
+  learning_objectives:
+  - 手算一轮分配与中心更新。
+  - 解释初始中心、离群点和簇形状如何影响结果。
+  self_check:
+    prompt: 点 A(0,0)、B(0,2)、C(2,0)、D(8,8)、E(8,6)、F(6,8)，k=2，初始中心取 A 和 B。第一轮各点归谁？新中心在哪？第二轮 B 会换簇吗？
+    answer: 第一轮按距离平方，A、C 归中心 A，B、D、E、F 归中心 B；新中心为 (1,0) 与 (5.5,6)。第二轮 B 到 (1,0) 的距离平方为 5，到 (5.5,6) 为 46.25，B 换到簇 1，最终分组为 {A,B,C} 与 {D,E,F}。
+  pitfalls:
+  - claim: K-means 对初值敏感，所以每次运行结果一定都不一样。
+    correction: 敏感是指不同初值可能收敛到不同分组，并非必然不同；实践中用多组初值运行并比较结果。
+  - claim: K-means 能自己找出数据有几类，还能把噪声点挑出来。
+    correction: k 必须事先给定；每个点都会被分进某个簇，离群点还会把中心拉偏。需要识别噪声时可考虑 DBSCAN。
+  cards:
+  - 14-data-mining
+  resources:
+  - code/visualizations/clustering.html
+  - code/examples/14_clustering.py
+  - code/labs/lab-06-clustering/README.md
+  status: needs-review
+- id: topic:dbscan
+  title: DBSCAN 密度聚类
+  english: DBSCAN
+  group: mining
+  summary: 以半径 ε 内的点数（含自身）判定核心点，从核心点出发沿相邻核心点扩张并吸收边界点，其余为噪声；不需预设簇数，可发现不规则形状的簇。
+  learning_objectives:
+  - 给定 ε 和 MinPts，标出核心点、边界点和噪声点。
+  - 说明 DBSCAN 与 K-means 的适用数据有何不同。
+  self_check:
+    prompt: 数轴上有点 1、2、3、6、7、12。取 ε=1.5（邻域计入自身）、MinPts=3。哪些是核心点、边界点、噪声点？得到几个簇？
+    answer: 点 2 的邻域为 {1,2,3}，是唯一核心点；1、3 落在 2 的邻域内，是边界点；6、7、12 都不是核心点，也不在任何核心点邻域内，是噪声。得到 1 个簇 {1,2,3}。
+  pitfalls:
+  - claim: 两个点挨得很近，就一定会被分进同一个簇。
+    correction: 上题 6 与 7 相距 1，但它们的邻域只有 2 个点，达不到 MinPts，也没有核心点覆盖，所以都是噪声。
+  - claim: 边界点也会继续向外扩张，把更远的点拉进簇。
+    correction: 只有核心点负责扩张；边界点被吸收后不再向外拉人。
+  cards:
+  - 14-data-mining
+  resources:
+  - code/visualizations/clustering.html
+  status: needs-review
+- id: topic:decision-tree-prediction
+  title: 决策树预测与停止条件
+  english: Decision Tree Prediction and Stopping Rules
+  group: mining
+  summary: 新样本从根节点开始逐层按属性测试走到叶节点，叶节点的类别是训练样本在该叶中占多数的类别；停止条件决定何时不再分裂。
+  learning_objectives:
+  - 沿给定决策树为新样本画出路径并给出预测，包括恰好落在阈值上的情形。
+  - 列出停止分裂的条件，并解释为什么不能无限分裂。
+  self_check:
+    prompt: 设备巡检树：根节点判断“振动 ≤ 5”；若是，再按“温度 ≤ 70”划分（是→正常，否→检修）；若否，按“温度 ≤ 50”划分（是→观察，否→检修）。两台设备温度都是 60，振动分别为 5 和 5.1，各预测什么？
+    answer: 振动 5：满足 ≤5，再看温度 60 ≤ 70，预测“正常”。振动 5.1：不满足 ≤5，温度 60 > 50，预测“检修”。阈值上的样本按“≤”走“是”分支。
+  pitfalls:
+  - claim: 叶节点标成“合格”，说明落在这个叶里的训练样本全都合格。
+    correction: 若因达到最大深度或样本量阈值而停止分裂，叶节点可能不纯，类别取的是该叶训练样本中的多数类。
+  - claim: 分到每个叶节点只剩一类样本为止，树就最好。
+    correction: 一直分下去会把训练集的偶然细节也记住，导致过拟合；所以要设最大深度、最小样本量等停止条件，并用留出数据检验。
+  cards:
+  - 14-data-mining
+  - 17-machine-learning
+  resources: []
+  status: needs-review
+- id: topic:gini-split
+  title: 基尼指数与切分选择
+  english: Gini Impurity and Split Selection
+  group: mining
+  summary: 基尼指数 1−Σp² 衡量节点类别混杂程度；比较候选切分时，按各子节点样本占比加权求和，选加权基尼最小的切分。
+  learning_objectives:
+  - 计算节点基尼指数与切分后的加权基尼。
+  - 比较两种候选切分并选出更好的一种。
+  self_check:
+    prompt: 某节点有 10 个样本（5 个“是”、5 个“否”）。切分甲得到 4 个全“是”和 6 个（1“是”5“否”）；切分乙得到两组各 5 个，分别为（3“是”2“否”）和（2“是”3“否”）。分别求加权基尼，选哪个？
+    answer: 甲：左 0，右 1−(1/6)²−(5/6)² = 5/18，加权 6/10×5/18 = 1/6 ≈ 0.17。乙：两边都是 1−0.36−0.16 = 0.48，加权 0.48。甲更小，选甲（原节点为 0.5）。
+  pitfalls:
+  - claim: 基尼值越大，说明这个切分越好。
+    correction: 基尼值越小，子节点越“纯”；全为一类时为 0，二分类最混杂时为 0.5。
+  - claim: 比较切分时把两个子节点的基尼直接取平均即可。
+    correction: 要按样本占比加权。例如左子 2 个样本基尼 0、右子 8 个样本（4 对 4）基尼 0.5：简单平均 0.25，加权却是 8/10×0.5 = 0.4，小子节点不能和大子节点同权。
+  cards:
+  - 14-data-mining
+  resources: []
+  status: needs-review
+- id: topic:holdout-evaluation
+  title: 训练误差与留出评估
+  english: Training Error and Holdout Evaluation
+  group: mining
+  summary: 训练误差只说明模型对见过样本的拟合；要判断在新数据上的表现，须用未参与训练的留出样本计错，训练误差低而留出误差高是过拟合的迹象。
+  learning_objectives:
+  - 在留出样本上逐条比对预测与实际标签，算出误差率。
+  - 根据训练与留出误差的组合判断是否过拟合，并选择模型。
+  self_check:
+    prompt: 留出集 5 条的实际标签为 是、否、否、是、否。浅树预测 是、否、是、是、否；深树预测 否、否、是、是、是。已知训练误差浅树 10%、深树 0%。两棵树留出误差各是多少？该选哪棵？
+    answer: 浅树错第 3 条，留出误差 1/5 = 20%；深树错第 1、3、5 条，3/5 = 60%。深树训练更好、留出更差，有过拟合迹象，应选浅树。
+  pitfalls:
+  - claim: 训练误差最低的模型，在新数据上也一定最好。
+    correction: 上题深树训练误差 0%，留出误差却 60%；训练与留出的排名可以反转，所以模型选择要看未参与训练的数据。
+  - claim: 用同一份留出集反复调树深、挑模型后，它上面的误差就是模型在新数据上的真实表现。
+    correction: 用来挑选模型时它已起到验证集的作用，结果会偏乐观；最终报告应再用一份从未参与选择的测试集。
+  cards:
+  - 17-machine-learning
+  - 14-data-mining
+  - probability-uncertainty
+  resources:
+  - code/examples/17_generalization.py
+  - code/examples/18_model_evaluation.py
+  - code/labs/lab-07-machine-learning/README.md
+  status: needs-review
+- id: topic:content-based-recommendation
+  title: 基于内容的推荐
+  english: Content-based Recommendation
+  group: mining
+  summary: 把物品表示为特征向量、把用户历史加权成画像向量，用点积或余弦相似度给候选打分排序；调高近期行为的权重可以改变排名。
+  learning_objectives:
+  - 由历史点击构造用户画像，计算候选的点积或余弦得分并排序。
+  - 判断何时应看向量方向（余弦），何时长度也有意义。
+  self_check:
+    prompt: 特征为（编程, 历史）。用户看过 3 个编程视频，各记 (1,0)，最近一次看了历史视频，记 (0,1)。候选 X=(4,1)、Y=(1,4)。等权画像下谁排前？若最近一次权重计 4 倍呢？
+    answer: 等权画像 u=(3,1)：u·X=13，u·Y=7，X 排前。加权画像 u′=(3,4)：u′·X=16，u′·Y=19，Y 反超。两候选模长都是 √17，按点积与按余弦排序一致。
+  pitfalls:
+  - claim: 欧氏距离越小就越相似，推荐时用欧氏距离比余弦更准。
+    correction: 用户 (1,3) 与 (10,30) 偏好比例相同、余弦为 1，欧氏距离却约 28.5；与 (3,1) 的欧氏距离只有约 2.8，余弦仅 0.6。关心偏好比例时看方向，活跃总量也重要时长度才有用。
+  - claim: 点积越大就说明越相似。
+    correction: 点积同时受向量长度影响，长向量容易得高分；只有候选模长相等（或已归一化）时，按点积排序才与按余弦排序一致。
+  cards:
+  - 19-recommend-system
+  resources: []
+  status: needs-review
+- id: topic:collaborative-filtering
+  title: 协同过滤
+  english: Collaborative Filtering
+  group: mining
+  summary: 不看物品内容，只用用户—物品评分或交互表：基于用户的方法找口味相近的人推荐他们喜欢的，基于物品的方法找与用户已喜欢物品评分模式相近的物品。
+  learning_objectives:
+  - 从评分表中分别“横读找相似用户”“竖读找相似物品”，给出推荐与证据。
+  - 解释新用户、新物品的冷启动问题及缓解思路。
+  self_check:
+    prompt: 评分 1–5 分，目标用户小王：片1=4，片2=2，片3、片4 未评。用户甲：4,2,1,5；用户乙：2,4,5,1；用户丙：1,5,4,2（依次为片1–片4）。按相似用户应推荐哪部？按相似物品核对一次。
+    answer: 甲在片1、片2 上与小王打分完全相同，甲给片4 打 5 分、片3 打 1 分，推荐片4。竖读：片4 的评分列 (5,1,2) 与小王喜欢的片1 列 (4,2,1) 高低走势一致，片3 列 (1,5,4) 正好相反，同样推荐片4。
+  pitfalls:
+  - claim: 协同过滤需要先知道电影的类型、导演等内容标签。
+    correction: 协同过滤只依赖交互模式（评分、点击、购买），不需要内容特征；用内容特征匹配的是基于内容的推荐。
+  - claim: 新上线的物品也能马上通过协同过滤推荐出去。
+    correction: 没有任何人评过的新物品在交互表里整列为空，协同过滤找不到相似证据（冷启动）；需借助内容特征、规则或主动探索。
+  cards:
+  - 19-recommend-system
+  resources: []
+  status: needs-review
+- id: topic:ai-scope
+  title: 强人工智能、弱人工智能与 AGI
+  english: Strong AI, Weak AI and AGI
+  group: ml
+  summary: 弱人工智能在限定任务内搜索、规划或预测；AGI 要求跨领域表现和对新任务的适应；强人工智能是关于机器能否真正理解与思考的主张。
+  learning_objectives:
+  - 根据系统表现的覆盖范围，判断它提供的是专用能力还是通用能力的证据。
+  self_check:
+    prompt: 某模型判读胸片诊断肺炎的准确率超过放射科医生，但无法回答患者的用药问题。能据此称它为 AGI 吗？
+    answer: 不能。它是单一任务上超过人类的弱（专用）AI；判断 AGI 要看跨领域表现和对新任务的适应。
+  pitfalls:
+  - claim: 机器通过了五分钟的图灵测试，就说明它真正理解了对话。
+    correction: 图灵测试评估可观察的对话表现，结论依赖时长、对照对象和评分规则；“真正理解”属于强人工智能主张，测试结果不能直接证明。
+  - claim: 用了机器学习就是深度学习。
+    correction: 范围关系是 DL ⊂ ML ⊂ AI。决策树属于机器学习但不是深度学习；规则专家系统属于人工智能但不从数据学习。
+  cards:
+  - 16-artificial-intelligence
+  resources: []
+  status: needs-review
+- id: topic:supervised-learning
+  title: 监督学习：四要素与分类/回归
+  english: Supervised Learning
+  group: ml
+  summary: 用带真实答案的样本，在模型规定的假设空间里按目标函数用算法调参；输出离散类别是分类，输出连续数值是回归。
+  learning_objectives:
+  - 为一个预测任务指出数据、模型、目标、算法四要素。
+  - 按输出类型判断任务是分类还是回归。
+  self_check:
+    prompt: 医院用年龄、血压、血糖预测两件事：住院天数；30 天内是否再入院。两项各是分类还是回归？依据是什么？
+    answer: 住院天数输出数值，按回归处理；是否再入院输出是/否，是分类。输入相同，任务类型由输出决定。
+  pitfalls:
+  - claim: 输入都是数字，所以这是回归问题。
+    correction: 看输出而不是输入。同样用面积、楼龄等数值特征，预测“是否成交”是分类，预测“成交价”才是回归。
+  - claim: 假设空间就是训练出来的那条直线。
+    correction: 假设空间是全部候选函数的集合，例如所有 (w, b) 组合对应的直线；训练只是从中选出一条。
+  cards:
+  - 17-machine-learning
+  resources: []
+  status: needs-review
+- id: topic:reinforcement-learning
+  title: 强化学习四要素
+  english: Reinforcement Learning
+  group: ml
+  summary: 智能体与环境交互，根据状态或观察选择动作并获得奖励，目标是学到使长期回报最大的策略，而不是拟合逐条标注的答案。
+  learning_objectives:
+  - 在具体场景中指出智能体、环境、状态或观察、动作与奖励。
+  self_check:
+    prompt: 扫地机器人每清掉一格灰尘得 +1，撞墙得 −5。指出智能体、状态、动作和奖励；为什么不能只追求每一步的即时奖励？
+    answer: 智能体是机器人；状态是位置与周围灰尘、障碍的观察；动作是前进、转向等；奖励是 +1/−5。当前动作会改变之后能到达的状态，需要考虑后续步骤的累计回报。
+  pitfalls:
+  - claim: 强化学习里的奖励就是每一步的正确答案，和监督学习的标签一样。
+    correction: 奖励只评价结果好坏，不告诉该选哪个动作，而且可能延迟出现；智能体要靠交互自己找出好策略。
+  cards:
+  - 16-artificial-intelligence
+  - 17-machine-learning
+  resources:
+  - docs/deep/reinforcement-learning.md
+  status: needs-review
+- id: topic:data-split
+  title: 数据划分与过拟合
+  english: Data Split and Overfitting
+  group: ml
+  summary: 训练集拟合参数，验证集选模型或超参数，测试集在模型定型后独立评估泛化；训练表现好而验证明显变差提示过拟合。
+  learning_objectives:
+  - 为每个建模决策指出应使用哪一份数据。
+  - 根据训练与验证表现诊断过拟合，并提出降低复杂度、正则化或补充代表性数据等缓解办法。
+  self_check:
+    prompt: 决策树深度取 2、5、12 时，训练准确率为 0.78、0.90、0.99，验证准确率为 0.76、0.88、0.80。应选哪个深度？深度 12 发生了什么？最终成绩用哪份数据报告？
+    answer: 选深度 5（验证最好）；深度 12 训练近满分而验证下降，提示过拟合；最终成绩用未参与选择的测试集报告。
+  pitfalls:
+  - claim: 测试集成绩不理想，就回头调参数再测，直到满意为止。
+    correction: 用测试集反复挑模型，它就承担了验证集的职责，报告的成绩会偏乐观；需要另留一份只在定型后使用的测试数据。
+  - claim: 训练误差越低，模型就越好。
+    correction: 更复杂的模型通常能降低训练误差，但未见数据上的误差可能上升；应以验证表现选择复杂度。
+  cards:
+  - 17-machine-learning
+  - ml-evaluation
+  resources:
+  - code/examples/17_generalization.py
+  - code/examples/18_model_evaluation.py
+  - code/labs/lab-07-machine-learning/README.md
+  status: needs-review
+- id: topic:gradient-descent-step
+  title: 单线性神经元的一步梯度下降
+  english: One Gradient-Descent Step for a Linear Neuron
+  group: ml
+  summary: 先算预测 ŷ=wx+b 与残差 e=ŷ−y，再由 MSE 的偏导判断参数该增该减，在旧参数处求梯度后按学习率同步更新。
+  learning_objectives:
+  - 手算预测、残差、MSE 与 ∂L/∂w、∂L/∂b。
+  - 完成一步同步更新，并验算新 MSE 是否下降。
+  self_check:
+    prompt: 样本 (x, y) = (1, 3)、(3, 5)，初始 w = 1、b = 0，学习率 η = 0.1，L 为不含 1/2 因子的 MSE。求 L、两个偏导和更新后的 w、b。
+    answer: 预测 1、3，残差 −2、−2，L = 4；∂L/∂w = (2/2)[(−2)(1)+(−2)(3)] = −8，∂L/∂b = −4；w′ = 1.8，b′ = 0.4。新预测 2.2、5.8，新 L = 0.64，下降。
+  pitfalls:
+  - claim: 偏导是负数，所以这个参数应该减小。
+    correction: 更新是减去 η × 梯度；梯度为负时减去负数，参数反而增大。
+  - claim: 先更新 w，再用新的 w 去算 b 的梯度。
+    correction: 两个梯度都在旧参数处计算，然后同步更新；混用新旧参数得到的不是同一步梯度下降。
+  cards:
+  - 17-machine-learning
+  resources:
+  - code/visualizations/linear-neuron.html
+  status: needs-review
+- id: topic:perceptron-xor
+  title: 感知机、XOR 与非线性激活
+  english: Perceptron, XOR and Nonlinear Activation
+  group: ml
+  summary: 单个感知机用加权和与阈值形成一条直线边界，分不开 XOR；带非线性激活的隐藏层才能组合多条边界。
+  learning_objectives:
+  - 给定权重与阈值，判断四个二值输入的输出。
+  - 解释没有非线性激活时，多层网络为何等价于一层。
+  self_check:
+    prompt: 感知机 w₁ = 1、w₂ = 1，阈值 T = 1.5，加权和 ≥ T 时输出 1。求 (0,0)、(0,1)、(1,0)、(1,1) 的输出。它实现了什么逻辑？只改权重和阈值能实现 XOR 吗？
+    answer: 输出 0、0、0、1，即 AND。不能：XOR 的两类点分处两条相交的对角线，一条直线分不开，需要隐藏层与非线性激活。
+  pitfalls:
+  - claim: 多叠几层线性层就能解决 XOR。
+    correction: 每层只做加权求和加偏置，复合后仍是同一类变换，例如 2(3x+1)+5 = 6x+7，整网可合并成一层；必须引入非线性激活。
+  cards:
+  - 17-machine-learning
+  - neural-networks-transformers
+  resources:
+  - code/visualizations/perceptron-xor.html
+  status: needs-review
+- id: topic:rnn-hidden-state
+  title: 循环神经网络与隐藏状态
+  english: Recurrent Neural Network Hidden State
+  group: ml
+  summary: 语音等变长序列逐时间步输入，每步由当前输入和上一步隐藏状态计算新状态，同一组权重在各步复用。
+  learning_objectives:
+  - 用两到三个时间步追踪隐藏状态的传递。
+  - 解释固定输入维数的感知机为何难以直接接收变长序列。
+  self_check:
+    prompt: 省略激活的简化循环单元 h_t = 0.5·h_{t−1} + x_t，h_0 = 0，输入依次为 2、0、4。求 h_1、h_2、h_3；若第一个输入改为 6，h_3 变化多少？
+    answer: h_1 = 2，h_2 = 1，h_3 = 4.5；改后 h_3 = 5.5，只增加 1。第一步的影响每经过一步乘以 0.5，较早信息会逐步减弱。
+  pitfalls:
+  - claim: RNN 每一步只看当前这一帧输入。
+    correction: 新隐藏状态同时取决于当前输入和上一步隐藏状态，因此携带了此前输入的信息。
+  - claim: 3 秒语音比 1 秒语音长，就得另训练一个输入更多的网络。
+    correction: 循环网络逐步读入并复用同一组权重，可处理不同长度；另一条路是先把信号变换成固定维数的特征。
+  cards:
+  - 20-speech-recognition
+  - neural-networks-transformers
+  resources:
+  - code/visualizations/rnn-music-transfer.html
+  status: needs-review
+- id: topic:self-attention
+  title: 自注意力与位置编码
+  english: Self-Attention and Positional Encoding
+  group: ml
+  summary: 当前位置按相关性给可见位置分配权重并加权汇总，一步取用远处信息；词元嵌入本身不含次序，需要位置编码区分顺序。
+  learning_objectives:
+  - 用给定注意力权重计算加权汇总，并指出起主要作用的上下文位置。
+  - 说明生成式模型中当前位置能看到哪些位置。
+  self_check:
+    prompt: 生成式模型处理 4 个词元，当前在第 3 个位置。对位置 1、2、3 的权重为 0.5、0.2、0.3，对应的一维值为 4、10、0。汇总结果是多少？对位置 4 的权重是多少？
+    answer: 0.5×4 + 0.2×10 + 0.3×0 = 4。位置 4 在当前位置之后，因果约束下不可见，权重为 0。
+  pitfalls:
+  - claim: 自注意力能同时看到所有位置，所以词序无关紧要。
+    correction: 只按内容加权时，“我找你”和“你找我”含有相同词元，难以区分；位置编码补充次序信息。
+  cards:
+  - neural-networks-transformers
+  - 21-llm
+  resources:
+  - code/visualizations/causal-attention.html
+  - docs/deep/llm-deep-dive.md
+  status: needs-review
+- id: topic:autoregressive-generation
+  title: 语言模型与自回归生成
+  english: Language Model and Autoregressive Generation
+  group: ml
+  summary: 语言模型给词元序列分配概率，等于一连串下一词元条件概率的乘积；生成时每选出一个词元就接回上下文末尾，再预测下一个。
+  learning_objectives:
+  - 由条件概率链计算一段续写的概率。
+  - 区分训练时多位置并行与生成时逐词元推进。
+  self_check:
+    prompt: 上下文“病人发”之后，模型给出 P(热) = 0.6；接上“热”后，P(了) = 0.5。续写“热了”的概率是多少？生成这两个词元至少需要几步？
+    answer: 0.6 × 0.5 = 0.3；至少两步，第二步必须以第一步生成的“热”作为上下文。
+  pitfalls:
+  - claim: 既然训练时多个位置可以同时算，模型回答问题时也能一次算出整段回复。
+    correction: 训练用的是现成文本，每个位置的“下一词元”早已写在原文里，可以同时计算；回答时下一个词元要等上一个选出后才有上下文，只能一个接一个生成。
+  cards:
+  - 21-llm
+  - neural-networks-transformers
+  resources:
+  - code/visualizations/causal-attention.html
+  - code/examples/21_ngram.py
+  - code/labs/lab-08-language-model/README.md
+  status: needs-review
+- id: topic:pretrain-finetune
+  title: 自监督预训练与微调
+  english: Self-supervised Pretraining and Fine-tuning
+  group: ml
+  summary: 预训练把已有文本的后续词元自动当作训练目标，无需人工标注；微调从预训练权重出发，用目标任务数据继续训练，迁移已学能力。
+  learning_objectives:
+  - 从一段文本构造“上下文 → 下一词元”训练样本。
+  - 区分预训练与微调各用什么数据、从哪组权重开始。
+  self_check:
+    prompt: 用“细胞分裂需要能量”（每个字算一个词元）做下一词元预训练，能自动得到几个“上下文 → 目标”样本？写出前两个。
+    answer: 8 个词元得到 7 个样本；前两个是 细 → 胞、细胞 → 分。目标取自原文本身，无需人工标注。
+  pitfalls:
+  - claim: 微调就是为新任务从零训练一个小模型。
+    correction: 微调从预训练权重出发继续训练，复用已学到的表示；从零训练则丢掉了这部分迁移。
+  - claim: 自监督学习没有训练目标。
+    correction: 有目标，只是目标由数据自身自动产生，例如下一词元就取自原文。
+  cards:
+  - 21-llm
+  resources:
+  - code/visualizations/rnn-music-transfer.html
+  status: needs-review
+- id: topic:pinhole-imaging
+  title: 针孔成像与景深
+  english: Pinhole Imaging and Depth of Field
+  group: vision
+  summary: 针孔成倒立像，像高与物高之比等于像距与物距之比；焦距与对焦距离固定时，光圈越大越亮但景深越浅。
+  learning_objectives:
+  - 用相似三角形计算像高并判断正倒。
+  - 比较光圈对亮度、曝光时间和景深的影响，并指出比较时需固定的量。
+  self_check:
+    prompt: 一棵树高 6 m，距针孔 12 m，像平面距针孔 5 cm。像高多少、正立还是倒立？若改用大光圈，焦距与对焦距离不变，景深和所需曝光时间怎样变化？
+    answer: 像高 6 × 5 ÷ 12 = 2.5 cm，倒立；景深变浅，所需曝光时间变短。
+  pitfalls:
+  - claim: 针孔越小越好，成像又清楚又明亮。
+    correction: 小孔通过的光少，需要长时间曝光；透镜用来同时收集更多光并成像。
+  - claim: 光圈开得越大，景深越深。
+    correction: 焦距与对焦距离固定时正好相反：光圈越大景深越浅，光圈越小景深越深。
+  cards:
+  - 18-computer-vision
+  resources: []
+  status: needs-review
+- id: topic:image-filtering
+  title: 图像滤波：平滑与边缘检测
+  english: Image Filtering
+  group: vision
+  summary: 图像是像素数值矩阵（彩色像素含 RGB 三通道）；滤波用固定核在局部邻域逐元素乘加，箱式核取平均以平滑，Sobel 核用差分响应边缘。
+  learning_objectives:
+  - 手算 3×3 箱式平均和 Sobel Gx、Gy 响应。
+  - 由响应的符号和绝对值判断亮度变化方向与强弱。
+  self_check:
+    prompt: 灰度块三行都是 50 50 10。按不翻转核的逐元素乘加，用 Gx 核 [1 0 −1; 2 0 −2; 1 0 −1] 和 Gy 核 [1 2 1; 0 0 0; −1 −2 −1] 求中心响应，并求 3×3 箱式平均。
+    answer: Gx = 40 + 80 + 40 = 160，左亮右暗的竖直边缘响应强；Gy = 160 − 160 = 0，上下无变化；平均 = 330 ÷ 9 ≈ 36.7。
+  pitfalls:
+  - claim: Sobel 响应是负数，说明这里没有边缘。
+    correction: 符号只表示亮度变化方向，边缘强弱看绝对值；把 Gx 例子左右镜像，响应变为 −160，边缘同样强。
+  - claim: 箱式滤波能让图片更清晰。
+    correction: 取邻域平均会抹平尖锐细节和噪声，结果更平滑而非更锐利。
+  cards:
+  - 18-computer-vision
+  resources:
+  - code/visualizations/image-filtering.html
+  status: needs-review
+- id: topic:convolution-layer
+  title: 卷积层：局部连接、参数共享与输出尺寸
+  english: Convolutional Layer
+  group: vision
+  summary: 每个卷积核覆盖全部输入通道的局部窗口，在各位置共用同一组权重和一个偏置；核数决定输出通道，输出边长为 ⌊(H + 2p − k) ÷ s⌋ + 1。
+  learning_objectives:
+  - 计算一层卷积的输出高 × 宽 × 通道与含偏置参数量。
+  - 与同输入输出的全连接层对比参数量，解释参数共享的作用。
+  self_check:
+    prompt: 输入 9×9×3，8 个 3×3 卷积核，步幅 2，四边各填充 1。输出形状和含偏置参数量是多少？若步幅改为 1、不填充，参数量变吗？
+    answer: 边长 (9 + 2 − 3) ÷ 2 + 1 = 5，输出 5×5×8；参数 8 × (3×3×3 + 1) = 224。改步幅和填充只改变输出尺寸（变为 7×7×8），参数量仍是 224。
+  pitfalls:
+  - claim: 一个 3×3 卷积核只有 9 个权重。
+    correction: 核要覆盖全部输入通道；输入为 3 通道时每核有 27 个权重加 1 个偏置。
+  - claim: 填充 p = 1 时，边长只增加 1。
+    correction: 四边各填充 p，高和宽各增加 2p。
+  cards:
+  - 18-computer-vision
+  - neural-networks-transformers
+  resources:
+  - code/visualizations/cnn-convolution.html
+  status: needs-review
+- id: topic:cnn-forward-pipeline
+  title: CNN 从像素到类别分数
+  english: CNN Forward Pass and Training
+  group: vision
+  summary: 卷积提取特征，ReLU 将负值归零，最大池化逐通道缩小尺寸，展平后由全连接层给出类别分数；训练时用损失反向传播更新卷积核与全连接权重。
+  learning_objectives:
+  - 逐层追踪特征图形状，直到类别分数。
+  - 区分含可训练参数的层与无参数的操作。
+  self_check:
+    prompt: 输入 8×8×1，经两个 3×3 卷积核（步幅 1、无填充）→ ReLU → 2×2 最大池化（步幅 2）→ 展平 → 全连接到 3 个类别。写出每步形状和全连接层的含偏置参数量。
+    answer: 6×6×2 → 6×6×2 → 3×3×2 → 18 个值 → 3 个分数；全连接参数 18 × 3 + 3 = 57。ReLU 与最大池化没有可训练参数。
+  pitfalls:
+  - claim: 卷积核是专家事先设计好的，训练只调整全连接层。
+    correction: 卷积核从初始值出发，训练时与全连接层一起由反向传播求梯度、由优化器更新。
+  - claim: 最大池化会把各通道合并成一个通道。
+    correction: 最大池化在每个通道内独立取窗口最大值，通道数不变，只缩小高和宽。
+  cards:
+  - 18-computer-vision
+  - neural-networks-transformers
+  resources:
+  - code/visualizations/cnn-convolution.html
+  status: needs-review
+- id: topic:vision-task-outputs
+  title: 视觉任务的输出形式
+  english: Vision Task Outputs
+  group: vision
+  summary: 按输出区分视觉任务：图像分类给整图标签，目标检测给类别和边界框，语义分割给每个像素的类别，实例分割还区分同类的不同个体。
+  learning_objectives:
+  - 根据应用需求选择任务类型，并写出对应的输出格式。
+  self_check:
+    prompt: 病理切片中有 3 个相互挨着的同类细胞核，需要分别测出每个细胞核的面积。应选哪种任务？只用语义分割会遇到什么问题？
+    answer: 实例分割。语义分割只标出“细胞核 / 背景”像素，相邻的同类细胞核会连成一片，无法逐个计数和测面积。
+  pitfalls:
+  - claim: 目标检测给出了边界框，就能精确算出目标面积。
+    correction: 边界框是矩形，包含背景像素；精确面积需要像素级掩膜。
+  - claim: 图片分辨率越高，就越容易识别。
+    correction: 遮挡、光照、姿态等因素与分辨率无关，高分辨率的遮挡物体仍可能难以识别。
+  cards:
+  - 18-computer-vision
+  resources: []
+  status: needs-review

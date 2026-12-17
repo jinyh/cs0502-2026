@@ -13,7 +13,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 pi --version
 ```
 
-也可以使用 [Pi 官方安装说明](https://pi.dev/docs/latest/)。课程复习主测模型是阿里云百炼 `qwen3.8-max`。按 [Pi 兼容模型配置](https://docs.pi.dev/latest/models) 在个人 `models.json` 设置 `api: "openai-completions"`，按百炼账户地域配置 API 地址，再用 `/model` 选择模型。密钥请用个人凭据或环境变量。 [百炼兼容接口](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
+也可以使用 [Pi 官方安装说明](https://pi.dev/docs/latest/)。课程复习主测模型是阿里云百炼 `qwen3.8-max`。按 [Pi 兼容模型配置](https://docs.pi.dev/latest/models) 在个人 `models.json` 设置 `api: "openai-completions"`，按百炼账户地域配置 API 地址，再用 `/model` 选择模型。Qwen 模型的条目请写 `"reasoning": true` 和 `"compat": {"thinkingFormat": "qwen"}`，否则 `/thinking off` 不会真正关闭推理。密钥请用个人凭据或环境变量。 [百炼兼容接口](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
 
 ## 下载完整课程仓库
 

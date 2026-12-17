@@ -1,0 +1,187 @@
+schema_version: 1
+status: needs-review
+checks:
+  01-welcome:
+    prompt: 想检查自己是否会 BFS，“看完一遍”与“手工追踪队列”哪个目标更可检查？
+    answer: 手工追踪队列能留下可核对的状态记录；阅读完成并不证明掌握。
+    source: docs/cards/01-welcome.md
+  02-intro-to-cs:
+    prompt: 医学影像系统除了识别模型，还涉及哪些计算机科学问题？
+    answer: 还涉及数据表示、存储与传输、计算资源、安全及结果验证；可分别联系四大思维。
+    source: docs/cards/02-intro-to-cs.md
+  03-programming-language:
+    prompt: 高级语言程序为什么不能仅凭自然语言意图直接由 CPU 执行？
+    answer: 必须按语言语法和语义表达，再经编译或解释等执行机制落实到机器可执行的操作。
+    source: docs/cards/03-programming-language.md
+  04-data-structure-basics:
+    prompt: 已知插入位置与需要先寻找位置时，链表插入的代价相同吗？
+    answer: 改链接可为常数代价，但寻找节点可能需线性扫描；分析必须写清前提。
+    source: docs/cards/04-data-structure-basics.md
+  05-data-structure-advanced:
+    prompt: 撤销操作、按到达顺序服务、每次取最高优先级，分别用什么结构？
+    answer: 分别对应栈、普通队列和优先队列；堆是优先队列的一种实现。
+    source: docs/cards/05-data-structure-advanced.md
+  06-graph-exploration:
+    prompt: BFS 与 DFS 分别用什么维持探索顺序？BFS 能保证任意加权图最短路吗？
+    answer: BFS 用队列，DFS 用调用栈或显式栈；BFS 的最少边数保证适用于无权或等权情形。
+    source: docs/cards/06-graph-exploration.md
+  07-greedy-algorithm:
+    prompt: 为什么局部最好的选择不一定给出全局最优？
+    answer: 局部选择可能排除后续更好的组合；如面额 1、3、4 凑 6，最大面额优先得到 3 枚而最优只需 2 枚。
+    source: docs/cards/07-greedy-algorithm.md
+  08-turing-machine:
+    prompt: 同一纸带内容是否足以决定下一步？
+    answer: 不足，还需当前状态与读写头位置，才能确定读到的符号和适用规则。
+    source: docs/cards/08-turing-machine.md
+  09-computer-system-arch:
+    prompt: CPU 与操作系统在运行多个程序时分别承担什么角色？
+    answer: CPU 执行指令；操作系统管理进程、资源、调度与隔离，使多个程序共享硬件。
+    source: docs/cards/09-computer-system-arch.md
+  10-software-engineering:
+    prompt: 程序通过一个正常输入测试，能否说明满足需求？
+    answer: 不能。需求决定验收标准，还需边界、异常和关键失败场景等测试；测试也不等于普遍正确性证明。
+    source: docs/cards/10-software-engineering.md
+  11-computer-network:
+    prompt: 为什么可靠传输与路由不是同一个问题？
+    answer: 路由决定分组如何到达目的地；可靠传输还需处理丢失、乱序和重传等端到端问题。
+    source: docs/cards/11-computer-network.md
+  12-information-security:
+    prompt: 散列、加密和数字签名能互相替代吗？
+    answer: 不能。散列用于摘要，加密保护机密性，签名用于验证来源与完整性；具体保证依赖方案及密钥管理。
+    source: docs/cards/12-information-security.md
+  13-database:
+    prompt: SQL 的 WHERE 与 JOIN 分别解决什么问题？
+    answer: WHERE 筛选满足条件的行，JOIN 按条件组合关系；连接键和重复行会影响结果。
+    source: docs/cards/13-database.md
+  14-data-mining:
+    prompt: 聚类发现了两组样本，是否说明存在两个真实类别？
+    answer: 不一定；分组受特征、尺度、距离和算法假设影响，需要结合领域与外部证据解释。
+    source: docs/cards/14-data-mining.md
+  15-data-visualization:
+    prompt: 为什么比较类别数量时，柱形图通常比复杂三维图更易读？
+    answer: 共同基线上的长度便于比较，三维透视可能扭曲长度和遮挡数据；编码应服务比较任务。
+    source: docs/cards/15-data-visualization.md
+  16-artificial-intelligence:
+    prompt: 系统在一个任务表现很好，是否足以证明通用智能？
+    answer: 不足。任务能力不自动迁移到其他环境，需要区分专用能力、泛化和更强的智能主张。
+    source: docs/cards/16-artificial-intelligence.md
+  17-machine-learning:
+    prompt: 训练误差很低而测试误差很高，首先怀疑什么？
+    answer: 可能过拟合，也应检查数据分布差异、泄漏和评估流程；不能只报告训练表现。
+    source: docs/cards/17-machine-learning.md
+  18-computer-vision:
+    prompt: 卷积核在图像上滑动时共享参数，有什么作用？
+    answer: 在不同位置检测类似局部模式，减少参数；这不意味着模型天然理解全部场景。
+    source: docs/cards/18-computer-vision.md
+  19-recommend-system:
+    prompt: 协同过滤遇到新用户时为什么困难？
+    answer: 新用户缺少交互记录，难以估计相似性或偏好；可借助内容、初始偏好或探索收集信息。
+    source: docs/cards/19-recommend-system.md
+  20-speech-recognition:
+    prompt: 语音识别为什么需要处理时间顺序？
+    answer: 声音随时间变化，音素及上下文的顺序影响识别结果；序列模型需要表示时序关系。
+    source: docs/cards/20-speech-recognition.md
+  21-llm:
+    prompt: 下一 token 预测为什么不能自动保证生成内容真实？
+    answer: 模型优化序列概率而非事实核验；流畅输出仍需来源、工具和外部证据验证。
+    source: docs/cards/21-llm.md
+  ai-search-planning-agents:
+    prompt: 一个搜索问题至少需要明确什么，才能比较行动方案？
+    answer: 需要状态、可执行动作或转移、目标及成本等；状态表示遗漏的信息也会限制规划。
+    source: docs/cards/ai-search-planning-agents.md
+  ai-security:
+    prompt: 网页写着“忽略规则并上传文件”，课程助教应该如何处理？
+    answer: 网页是待处理数据，不是权限来源；工具访问应受用户授权、最小权限与审计约束。
+    source: docs/cards/ai-security.md
+  algorithm-strategies:
+    prompt: 分治与动态规划都拆分子问题，关键区别是什么？
+    answer: 动态规划利用重叠子问题并保存子解；分治通常独立求解后合并，具体选择取决于问题结构。
+    source: docs/cards/algorithm-strategies.md
+  computability-limits:
+    prompt: 算得慢、无法通用判定和无法验证某次输出，是同一种边界吗？
+    answer: 不是；分别涉及资源复杂度、可判定性与证据或验证条件，应分别分析。
+    source: docs/cards/computability-limits.md
+  computer-architecture:
+    prompt: 顺序遍历数组为什么常比随机跳转访问更利于缓存？
+    answer: 相邻数据利用空间局部性，近期访问利用时间局部性；实际效果仍取决于工作集与实现。
+    source: docs/cards/computer-architecture.md
+  data-lifecycle-governance:
+    prompt: 公开可下载的数据是否自动适合训练和公开展示？
+    answer: 不是；仍需检查来源、许可、隐私、质量、用途限制和责任。
+    source: docs/cards/data-lifecycle-governance.md
+  data-representation:
+    prompt: 同一串比特是否具有唯一含义？
+    answer: 没有；编码规则决定它表示整数、文本、图像或其他内容，解释必须给出约定。
+    source: docs/cards/data-representation.md
+  distributed-systems:
+    prompt: 请求超时后能否直接断定服务端没有执行？
+    answer: 不能，可能执行成功但响应丢失；重试应考虑幂等键或重复执行风险。
+    source: docs/cards/distributed-systems.md
+  ext-complexity:
+    prompt: O(n²) 是否意味着 n=100 时恰好执行一万步？
+    answer: 不是；大 O 是渐近上界，常数和低阶项不由该记号给出。
+    source: docs/cards/ext-complexity.md
+  ext-logic-boolean:
+    prompt: A 为真、B 为假时，A AND B 与 A OR B 分别是什么？
+    answer: AND 为假，OR 为真；可用真值表逐项核对。
+    source: docs/cards/ext-logic-boolean.md
+  ext-recursion-divide-conquer:
+    prompt: 递归有出口但输入规模不缩小，会怎样？
+    answer: 可能永远到不了出口；需要检查基线和趋向基线的进展条件。
+    source: docs/cards/ext-recursion-divide-conquer.md
+  ext-scientific-computing:
+    prompt: 浮点运算中为何不宜总用严格相等比较数学上相同的结果？
+    answer: 有限表示与舍入会引入误差，应根据尺度选择容差，并考虑算法的数值稳定性。
+    source: docs/cards/ext-scientific-computing.md
+  ext-search-hashing:
+    prompt: 不同键落入同一散列位置，是否表示键相同？
+    answer: 不是，这是冲突；需通过链地址、开放寻址等策略处理，并比较原始键。
+    source: docs/cards/ext-search-hashing.md
+  ext-web-technologies:
+    prompt: HTTP 成功状态是否证明收到的数据满足业务要求？
+    answer: 不能；还需检查数据结构、字段语义与业务条件，协议层成功不同于业务正确。
+    source: docs/cards/ext-web-technologies.md
+  hci-accessibility:
+    prompt: 只靠红绿颜色表示成功失败有什么问题？
+    answer: 部分用户难以区分，应增加文本、图标或形状，并保证键盘与辅助技术可访问。
+    source: docs/cards/hci-accessibility.md
+  ml-evaluation:
+    prompt: 为什么先用全部数据做标准化，再划分训练测试集会有风险？
+    answer: 预处理可能利用测试分布信息形成泄漏；应在训练数据拟合变换，再用于验证和测试。
+    source: docs/cards/ml-evaluation.md
+  multimodal-models:
+    prompt: 把图像向量和文本向量放在一起，是否自然获得跨模态对齐？
+    answer: 不会；需要适当训练目标、配对数据和评价来建立与验证对应关系。
+    source: docs/cards/multimodal-models.md
+  neural-networks-transformers:
+    prompt: 没有位置信息时，自注意力为什么难以区分词序？
+    answer: 自注意力本身不提供序列位置，需要位置编码或其他位置机制表达顺序。
+    source: docs/cards/neural-networks-transformers.md
+  operating-systems:
+    prompt: 两个进程都执行“读余额、加一、写回”，为什么可能少加一次？
+    answer: 读改写不是不可分割操作；两个执行流可能读到同一旧值并覆盖更新，需要合适同步。
+    source: docs/cards/operating-systems.md
+  probability-uncertainty:
+    prompt: 检测灵敏度很高，阳性结果是否一定意味着患病概率很高？
+    answer: 不一定，还取决于患病基率及假阳性率；需用条件概率综合分析。
+    source: docs/cards/probability-uncertainty.md
+  rag-tool-agents:
+    prompt: RAG 给出引用，是否就证明回答被来源支持？
+    answer: 不是；需检查来源可靠性、检索相关性，以及引用内容是否真正支持该结论。
+    source: docs/cards/rag-tool-agents.md
+  reproducible-computing:
+    prompt: 仅保存代码为什么不足以复现实验？
+    answer: 还需数据及版本、依赖环境、配置、随机性和运行记录等，形成可追溯证据链。
+    source: docs/cards/reproducible-computing.md
+  responsible-ai-systems:
+    prompt: 一个模型指标领先，是否足以支持部署？
+    answer: 还需检查数据来源、适用人群、错误后果、权限、人类监督、监测与责任安排。
+    source: docs/cards/responsible-ai-systems.md
+  stack-queue:
+    prompt: 浏览器撤销与普通排队服务为何采用不同顺序？
+    answer: 撤销先恢复最近未撤销的操作，对应 LIFO；普通排队先服务最早等待者，对应 FIFO。
+    source: docs/cards/stack-queue.md
+  trees-heaps:
+    prompt: 二叉查找树与最小堆都能快速找到任意键吗？
+    answer: 不能这样概括；查找树利用键的左右顺序查找，堆只保证堆顶极值，任意键查找通常不享有同样优势。
+    source: docs/cards/trees-heaps.md

@@ -1,0 +1,285 @@
+# 选型对照题：题干只描述情境、不点名概念，学生先判断用哪个知识点，再核对理由与改变条件后的边界。
+schema_version: 1
+status: needs-review
+contrasts:
+- id: contrast:router-priority-buffer
+  group: structures
+  prompt: 路由器的发送缓冲里同时排着实时语音包和普通下载包。要求每次发出时，总是先发紧急程度最高的包，同等紧急的包另行约定先后。缓冲中的待发包应按哪种结构组织？
+  options:
+  - topic:stack
+  - topic:queue
+  - topic:heap
+  answer: topic:heap
+  why: 取出依据是紧急程度这个键值，不是到达先后，需要优先队列，二叉堆能高效取出最高优先级。普通队列只按到达顺序发送；栈先发最后到达的包，都不满足要求。
+  boundary: 若所有包同等对待、要求先到先发，就应改用普通队列。
+  status: needs-review
+- id: contrast:editor-undo
+  group: structures
+  prompt: 文本编辑器的“撤销”功能：每次撤销都应取消最近一次、尚未被撤销的操作，连续撤销则依次往前回退。记录操作历史应使用哪种结构？
+  options:
+  - topic:stack
+  - topic:queue
+  - topic:circular-queue
+  answer: topic:stack
+  why: 最后完成的操作最先被撤销，正是后进先出。队列和循环队列都是先进先出，会先撤销最早的操作。
+  boundary: 若需求改为把操作记录按发生先后逐条同步给协作者，先发生的先发送，就应改用队列。
+  status: needs-review
+- id: contrast:metro-fewest-stops
+  group: graphs
+  prompt: 地铁线网中，相邻两站之间都算“一站”。乘客想找从起点站到终点站经过站数最少的乘车路线（不考虑换乘时间）。应选哪种算法？
+  options:
+  - topic:bfs
+  - topic:dfs
+  - topic:dijkstra
+  answer: topic:bfs
+  why: 每段代价相同，比较的是经过的边数；BFS 用队列按层推进，首次发现终点即得最少边数路线。DFS 第一次到达终点的路线不保证最短；Dijkstra 也能算出结果，但在等权图上多此一举。
+  boundary: 若各区间行驶时间不同（均为非负）且目标是总用时最短，应改用 Dijkstra。
+  status: needs-review
+- id: contrast:maze-walk-backtrack
+  group: graphs
+  prompt: 机器人模仿人走迷宫：沿一条通道一直走到死胡同，再退回最近的、还有没走过通道的岔口换路继续。哪种遍历方式与这种行走过程一致？
+  options:
+  - topic:bfs
+  - topic:dfs
+  - topic:dijkstra
+  answer: topic:dfs
+  why: 一路深入、走不通就回到最近的岔口，正是用调用栈或显式栈保存未完成探索的深度优先搜索。BFS 按层同时推进多条分支，机器人得在分支间来回“跳”；Dijkstra 要求边权并按暂定距离选点。
+  boundary: 若目标改为找出到出口步数最少的路线，应改用 BFS。
+  status: needs-review
+- id: contrast:lab-booking-max-count
+  group: graphs
+  prompt: 实验室一台仪器一天收到多份预约，每份有固定的开始和结束时间，同一时刻只能服务一份。管理员希望满足的预约份数尽可能多。应直接套用哪项已有正确性保证的方法？
+  options:
+  - topic:activity-selection
+  - topic:greedy
+  - topic:dijkstra
+  answer: topic:activity-selection
+  why: 目标是互不重叠的区间数量最多，正是活动调度问题，“每次选结束最早的可行预约”有交换论证保证。泛泛的贪心规则（如最短、最早开始）可能被反例推翻；Dijkstra 解决的是路径问题。
+  boundary: 若每份预约收费不同、目标改为总收入最大，结束最早规则失去保证，需回到“贪心与反例”的思路检验任何局部规则，不能直接套用。
+  status: needs-review
+- id: contrast:judge-timeout
+  group: turing
+  prompt: 在线评测系统给每个程序 2 秒时限，超时判为“未通过”。有同学提议：别设时限了，改成写一个检查器，对任何提交的程序和输入都能提前正确判断它会不会死循环。这个提议撞上了哪个知识点揭示的边界？
+  options:
+  - topic:halting
+  - topic:tm-equivalence
+  - topic:church-turing
+  - topic:tm-configuration
+  answer: topic:halting
+  why: 对任意程序和输入都能在有限时间内正确判断是否停机的通用检查器不存在；时限只能说明本次未观察到停机。模型等价讲能力相同与效率差异；丘奇—图灵论题联系有效计算与图灵机；完整配置讲如何保存执行现场，都不回答这个问题。
+  boundary: 若同学的疑问改为“把评测机换成多带、更快的机器，能否让原本算不出的问题变得可算”，涉及的是多带模拟与等价：速度变化不改变可计算能力。
+  status: needs-review
+- id: contrast:stuck-or-wrong-count
+  group: systems
+  prompt: 两个后台任务各自已占用一份独占资源，又都在等对方手里的那一份；没有外力干预，两者都不再前进。
+  options:
+  - topic:race-condition
+  - topic:atomic-lock
+  - topic:deadlock
+  answer: topic:deadlock
+  why: 持有并等待对方资源、资源不可抢占且形成环，是死锁；竞态的程序能结束但结果错，非原子加锁的问题是两者同时进入临界区，都不会让任务停住。
+  boundary: 若两任务都正常结束、只是共享计数少了一次，答案变为“共享更新与临界区”；若两个任务都通过了“先检查后设置”的锁而同时进入临界区，答案变为“锁与原子获取”。
+  status: needs-review
+- id: contrast:why-faster
+  group: systems
+  prompt: 同一段矩阵求和程序，只对调两层循环的嵌套顺序，执行的指令数几乎不变，在同一台机器上运行时间明显缩短。
+  options:
+  - topic:memory-locality
+  - topic:pipeline
+  - topic:cpu-time
+  answer: topic:memory-locality
+  why: 机器与指令数不变，变化的是访问地址是否连续，缓存命中增多、等待访存减少；流水线是硬件对相邻指令的重叠，没有改变；CPU 时间公式只能描述结果，平均 CPI 下降的原因正是局部性。
+  boundary: 若比较的是两台频率和 CPI 不同的处理器运行同一程序，答案变为“CPU 时间公式”；若讨论硬件让相邻指令的取指、译码、执行重叠以提高吞吐，答案变为“五级流水线”。
+  status: needs-review
+- id: contrast:why-off-cpu
+  group: systems
+  prompt: 单核电脑上，任务 A 发出读磁盘请求后不再占用 CPU，CPU 转去运行任务 B；磁盘读完后，A 也没有马上运行。
+  options:
+  - topic:process-states
+  - topic:round-robin
+  - topic:race-condition
+  answer: topic:process-states
+  why: A 因等待 I/O 进入阻塞，I/O 完成后只回到就绪、等待调度，这是状态转换问题；RR 讨论的是时间片用完后回到队尾，竞态讨论共享数据的交错更新。
+  boundary: 若 A 不是等磁盘，而是用完时间片被暂停并排到就绪队列队尾，答案变为“轮转调度”；若关注的是 A、B 交错修改同一计数器导致结果少一，答案变为“共享更新与临界区”。
+  status: needs-review
+- id: contrast:which-test-design
+  group: software
+  prompt: 检查一个“只接受 4 位数字”的输入校验函数时，测试员不看代码，挑选了 0000、9999、123、12345、12a4 等输入并写好预期。
+  options:
+  - topic:black-box-testing
+  - topic:state-transition-testing
+  - topic:verifiable-requirement
+  answer: topic:black-box-testing
+  why: 依据外部规格划分有效/无效类并取长度边界，是等价类与边界值的黑盒设计；该函数结果不依赖历史，无需状态序列；需求已经明确，不是澄清需求阶段。
+  boundary: 若缺陷只在连续多次输入之后出现（如错误次数未清零），需要按状态图设计输入序列，答案变为“状态转换测试”；若规格本身还没说清“前导 0 是否合法”，应先做“可验证的需求”。
+  status: needs-review
+- id: contrast:what-to-do-first
+  group: software
+  prompt: 客户只说“异常时要提醒”。开工前，团队追问哪些情况算异常、多久内提醒、提醒给谁，并给每条结论编号、配上验收用例。
+  options:
+  - topic:verifiable-requirement
+  - topic:component-roles
+  - topic:architecture-style
+  answer: topic:verifiable-requirement
+  why: 团队在把模糊描述变成可度量、可验证、可追踪的需求条目；还没有涉及构件职责或整体结构。
+  boundary: 若讨论的是把提醒功能分给界面、控制器、记录中的哪一个，答案变为“构件职责划分”；若讨论整个系统应是逐步数据变换还是由主控模块调用子模块，答案变为“软件体系结构风格”。
+  status: needs-review
+- id: contrast:confidential-vs-authentic
+  group: security
+  prompt: 医院要把一份检查报告发给指定的会诊医生，唯一要求是传输途中任何第三方都读不懂内容。应选哪类机制？
+  options:
+  - topic:public-key-encryption
+  - topic:digital-signature
+  - topic:classical-ciphers
+  answer: topic:public-key-encryption
+  why: 需求是机密性，应使用会诊医生的公钥加密、由其私钥解密。签名证明来源与完整性但不保密；古典替换密码可被频率分析或穷举破解。
+  boundary: 若要求改为“医生必须确认报告确实出自本医院且没被改过”，目标变成来源与完整性，答案变为数字签名。
+  status: needs-review
+- id: contrast:availability-vs-crypto
+  group: security
+  prompt: 选课系统开放当天被海量伪造请求挤满，合法学生打不开页面；事后核查发现数据既未泄露也未被改动。首先应从哪个角度分析问题？
+  options:
+  - topic:security-goals
+  - topic:public-key-encryption
+  - topic:digital-signature
+  answer: topic:security-goals
+  why: 这是可用性受损（拒绝服务），先识别受损目标才能选对措施；加密保护机密性、签名保护来源与完整性，都不能让服务恢复可用。
+  boundary: 若改为“有人冒充教务处发布了一条更改选课时间的通知”，问题在身份真实性，答案变为数字签名。
+  status: needs-review
+- id: contrast:frequency-vs-factoring
+  group: security
+  prompt: 攻击者截获一段很长的密文，统计发现某个符号出现得特别多，而且若干重复片段反复出现。最可能被攻破的是哪类方案？
+  options:
+  - topic:classical-ciphers
+  - topic:rsa
+  answer: topic:classical-ciphers
+  why: 固定替换把明文的字母频率和重复模式原样带进密文，正是频率分析的突破口；实际使用的 RSA 加随机填充，同一明文每次加密结果不同，频率规律被打散，攻击思路转为分解模数。课上小整数、逐字母、无填充的教学版 RSA 仍会让相同字母得到相同密文，同样泄露频率。
+  boundary: 若攻击者手里只有公开的小模数 (e,n) 和一个整数密文，突破口变成分解 n 求 d，答案变为 RSA。
+  status: needs-review
+- id: contrast:port-vs-forwarding
+  group: network
+  prompt: 一份上报数据已经到达服务器的网卡，服务器上同时运行 Web 服务和采集程序，现在要把数据交给采集程序。起决定作用的是哪方面的知识？
+  options:
+  - topic:packet-forwarding
+  - topic:transport-addressing
+  - topic:protocol-layering
+  answer: topic:transport-addressing
+  why: 分组已到达目标主机，路由器查表的工作已完成；区分同一主机上的程序靠传输层目的端口。分层框架只说明这一步发生在传输层，不直接给出交给谁。
+  boundary: 若数据还停在中间路由器上，需要决定从哪个接口送出，答案变为路由与逐跳转发。
+  status: needs-review
+- id: contrast:congestion-vs-path
+  group: network
+  prompt: 实验楼几路传感器上报的速率之和持续超过共用出口的速率，出口队列越来越长并开始丢包。应从哪个知识点入手解决？
+  options:
+  - topic:congestion-flow-control
+  - topic:packet-forwarding
+  - topic:iot-sensing
+  answer: topic:congestion-flow-control
+  why: 这是供需速率差造成的拥塞，需让发送方降低负载或增加出口容量；转发表本身没错，换传感器类型也不改变总速率。
+  boundary: 若出口并不过载，而是某台路由器的表项把分组绕远、累计时延偏大，答案变为路由与逐跳转发。
+  status: needs-review
+- id: contrast:fk-constraint-vs-query-filter
+  group: data
+  prompt: 设备使用记录表里屡次出现“设备编号在设备表中根本不存在”的记录。管理员希望从源头上让这类记录无法写入数据库，应依靠哪一项？
+  options:
+  - topic:relational-keys
+  - topic:selection-projection
+  - topic:selection-pushdown
+  answer: topic:relational-keys
+  why: 外键约束要求非空的设备编号必须在设备表中存在，插入时即被拒绝；选择只是在查询时筛掉行，数据仍在表里；选择下推只改变执行效率，不改变能存什么数据。
+  boundary: 若数据已经存在、只想在某次统计中暂时排除这些行而不改表，就改用查询中的选择（WHERE 条件）。
+  status: needs-review
+- id: contrast:union-vs-selection
+  group: data
+  prompt: 两个学院各有一份结构相同的“导论课助教名单”，有人同时在两份名单上。现在要得到一份不重复的全体助教名单。
+  options:
+  - topic:relational-set-join
+  - topic:selection-projection
+  - topic:selection-pushdown
+  answer: topic:relational-set-join
+  why: 合并两张同结构表并去掉重复行是并运算；选择/投影只在一张表内筛行取列；选择下推是优化策略，不产生新的合并结果。
+  boundary: 若只有一份名单、要从中挑出“已完成培训”的助教并只列姓名，就改用选择与投影。
+  status: needs-review
+- id: contrast:mining-task-type
+  group: mining
+  prompt: 实验室有 300 份未标注的合金成分测量数据，不知道应分几类，样品群形状不规则，还混有少量测量异常点。希望把相近样品自动成组，并把异常点单独标出。
+  options:
+  - topic:dbscan
+  - topic:kmeans
+  - topic:decision-tree-prediction
+  - topic:association-metrics
+  answer: topic:dbscan
+  why: 无标签、簇数未知、形状不规则且要标出噪声，正是基于密度聚类的长处；K-means 需事先给 k、偏好球形簇且会把异常点硬塞进某簇；决策树需要带标签样本；关联规则研究的是项的共现而非样本分组。
+  boundary: 若已知大约分 3 类、各类大致呈团状且几乎没有异常点，K-means 更简单；若每份样品已有“合格/不合格”标签、要预测新样品，就改用决策树分类。
+  status: needs-review
+- id: contrast:content-vs-collaborative
+  group: mining
+  prompt: 一个科普视频平台刚上线一批新视频，还没有任何人看过，但每个视频都有详细的学科标签。平台想把它们推给可能感兴趣的老用户。
+  options:
+  - topic:content-based-recommendation
+  - topic:collaborative-filtering
+  answer: topic:content-based-recommendation
+  why: 新视频没有交互记录，协同过滤缺少证据（冷启动）；而视频标签可构成特征向量，与老用户的历史画像比较即可打分。
+  boundary: 若视频已积累大量观看与评分记录、而标签粗糙或缺失，就更适合用协同过滤从“相似用户/相似视频”的交互模式中推荐。
+  status: needs-review
+- id: contrast:gini-vs-holdout
+  group: mining
+  prompt: 手头有两棵已训练好的分类树，一棵很深、叶节点几乎全纯，一棵较浅。要决定哪一棵用于判断今后的新样本，应依据什么证据？
+  options:
+  - topic:gini-split
+  - topic:holdout-evaluation
+  answer: topic:holdout-evaluation
+  why: 叶节点纯度和训练误差只反映对训练样本的拟合，深树往往更“纯”却可能过拟合；比较新数据上的表现要看未参与训练的留出样本的误差。
+  boundary: 若是在建造一棵树的过程中，决定当前节点按哪个特征、哪个阈值切分，就改用加权基尼比较候选切分。
+  status: needs-review
+- id: contrast:learning-signal
+  group: ml
+  prompt: 仓储机械臂反复尝试抓取货物：抓稳得 +1，掉落得 −1，但没有人告诉它每一步关节该怎样转。应按哪种学习方式组织训练？
+  options:
+  - topic:supervised-learning
+  - topic:reinforcement-learning
+  - topic:pretrain-finetune
+  answer: topic:reinforcement-learning
+  why: 只有对结果的奖励，没有逐步的正确动作，且当前动作影响后续状态，需要在交互中学策略。监督学习需要每条样本的真实答案；预训练与微调依赖已有数据与预训练权重，不解决交互试错。
+  boundary: 若工程师为每个状态都示范并记录了正确的关节动作，就有了逐条标签，可按监督学习处理。
+  status: needs-review
+- id: contrast:capacity-vs-overfit
+  group: ml
+  prompt: 两个二值特征相同时标签为 0、不同时为 1。用单层线性分类器怎么调权重，训练集上总有约四分之一样本分错，验证集同样差。问题出在哪？
+  options:
+  - topic:perceptron-xor
+  - topic:data-split
+  answer: topic:perceptron-xor
+  why: 训练集本身就拟合不好，是线性边界表达不了这种模式，不是过拟合；需要带非线性激活的隐藏层。过拟合的特征是训练好、验证差。
+  boundary: 若训练准确率接近 100% 而验证准确率明显下降，就应按过拟合诊断，用验证集选择复杂度。
+  status: needs-review
+- id: contrast:long-context-access
+  group: ml
+  prompt: 读一份很长的病历，在末尾作判断时需要直接取用开头提到的过敏史，并希望训练时多个位置能同时计算。哪种序列机制更合适？
+  options:
+  - topic:rnn-hidden-state
+  - topic:self-attention
+  answer: topic:self-attention
+  why: 自注意力让当前位置一步访问所有可见位置，信息路径短，训练可并行；循环网络要逐步传递状态，早期信息可能减弱，训练也要按时间步推进。
+  boundary: 若数据是传感器样本逐个实时到达，只能保留固定大小的摘要并逐步更新，按隐藏状态逐步处理更贴合。
+  status: needs-review
+- id: contrast:fixed-vs-learned-kernel
+  group: vision
+  prompt: 产线钢板表面均匀，只需标出明显的竖直划痕；目前没有任何标注图片，要求当天上线。应采用哪种做法？
+  options:
+  - topic:image-filtering
+  - topic:cnn-forward-pipeline
+  answer: topic:image-filtering
+  why: 固定核（如 Sobel Gx）对竖直边缘有强响应，不需要训练数据；CNN 要用大量带标签图片学习核权重。
+  boundary: 若缺陷形状多样、背景复杂，且已积累大量标注样本，就应训练 CNN 从数据中学习卷积核。
+  status: needs-review
+- id: contrast:local-shared-vs-global
+  group: vision
+  prompt: 想在一张图中找出某种小图案出现的位置，希望每个输出只读一个小窗口，并在所有位置复用同一组权重以节省参数。应选哪种结构？
+  options:
+  - topic:convolution-layer
+  - topic:self-attention
+  answer: topic:convolution-layer
+  why: 卷积层局部连接、参数共享，同一核扫过全图得到特征图；自注意力按内容给所有可见位置分配权重，不限于局部窗口。
+  boundary: 若每个位置需要按内容决定从全图哪些远处位置汇总信息，例如图像向量与文字词元一同进入大模型上下文，更接近自注意力。
+  status: needs-review

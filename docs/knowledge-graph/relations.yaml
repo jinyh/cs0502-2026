@@ -1,0 +1,704 @@
+schema_version: 1
+relations:
+- source: topic:adt
+  target: topic:array
+  type: prerequisite
+  strength: hard
+  reason: 先区分接口与实现，才能解释顺序存储的取舍。
+  sources:
+  - docs/cards/04-data-structure-basics.md
+  status: needs-review
+- source: topic:adt
+  target: topic:linked-list
+  type: prerequisite
+  strength: hard
+  reason: 链表是实现选择，需要先区分逻辑行为和存储表示。
+  sources:
+  - docs/cards/04-data-structure-basics.md
+  status: needs-review
+- source: topic:adt
+  target: topic:stack
+  type: prerequisite
+  strength: hard
+  reason: 栈首先是一组操作与访问纪律，而非指定存储。
+  sources:
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:adt
+  target: topic:queue
+  type: prerequisite
+  strength: hard
+  reason: 队列的先进先出属于接口行为。
+  sources:
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:queue
+  target: topic:circular-queue
+  type: prerequisite
+  strength: hard
+  reason: 环形存储必须维持队列的出入顺序。
+  sources:
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:array
+  target: topic:circular-queue
+  type: prerequisite
+  strength: hard
+  reason: 下标绕回建立在数组索引上。
+  sources:
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:stack
+  target: topic:recursion
+  type: prerequisite
+  strength: hard
+  reason: 追踪调用与返回需要理解未完成上下文的后进先出。
+  sources:
+  - docs/cards/ext-recursion-divide-conquer.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:recursion
+  target: topic:tree-traversal
+  type: prerequisite
+  strength: soft
+  reason: 递归有助于描述子树遍历，但也可使用显式栈。
+  sources:
+  - docs/cards/trees-heaps.md
+  status: needs-review
+- source: topic:tree-traversal
+  target: topic:bst
+  type: prerequisite
+  strength: hard
+  reason: 需先识别根、左右子树，再解释查找顺序。
+  sources:
+  - docs/cards/trees-heaps.md
+  status: needs-review
+- source: topic:tree-traversal
+  target: topic:heap
+  type: prerequisite
+  strength: hard
+  reason: 需先理解父子关系，才能检查堆序。
+  sources:
+  - docs/cards/trees-heaps.md
+  status: needs-review
+- source: topic:array
+  target: topic:complexity-growth
+  type: prerequisite
+  strength: soft
+  reason: 数组访问和插入提供不同增长阶的具体例子。
+  sources:
+  - docs/cards/ext-complexity.md
+  - docs/cards/05-data-structure-advanced.md
+  status: needs-review
+- source: topic:graph-basics
+  target: topic:graph-representation
+  type: prerequisite
+  strength: hard
+  reason: 需先确定顶点和边，才能编码成表或矩阵。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:graph-representation
+  target: topic:bfs
+  type: prerequisite
+  strength: hard
+  reason: 必须能读取邻居，才能追踪搜索扩展。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:queue
+  target: topic:bfs
+  type: prerequisite
+  strength: hard
+  reason: 先进先出保证按距离层次处理已发现顶点。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:graph-representation
+  target: topic:dfs
+  type: prerequisite
+  strength: hard
+  reason: 必须能枚举邻居并识别已访问顶点。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:stack
+  target: topic:dfs
+  type: prerequisite
+  strength: hard
+  reason: 深入与回退依赖保存尚未完成的探索。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:recursion
+  target: topic:dfs
+  type: prerequisite
+  strength: soft
+  reason: 递归调用栈是实现 DFS 的一种方式，也可使用显式栈。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:bfs
+  target: topic:connectivity
+  type: prerequisite
+  strength: soft
+  reason: 逐分量 BFS 是一种检查方法，DFS 也可完成。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:graph-basics
+  target: topic:connectivity
+  type: prerequisite
+  strength: hard
+  reason: 路径与顶点关系是连通性的定义基础。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:bfs
+  target: topic:search-tree
+  type: prerequisite
+  strength: soft
+  reason: BFS 的首次发现边可构造搜索树，DFS 也可完成这一目标。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:dfs
+  target: topic:search-tree
+  type: prerequisite
+  strength: soft
+  reason: DFS 的首次发现边也可组成搜索树。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:greedy
+  target: topic:activity-selection
+  type: prerequisite
+  strength: hard
+  reason: 需要识别局部选择、可行性及优化目标。
+  sources:
+  - docs/cards/07-greedy-algorithm.md
+  status: needs-review
+- source: topic:graph-representation
+  target: topic:dijkstra
+  type: prerequisite
+  strength: hard
+  reason: 需能读取有向边、权重与相邻顶点。
+  sources:
+  - docs/cards/07-greedy-algorithm.md
+  status: needs-review
+- source: topic:greedy
+  target: topic:dijkstra
+  type: prerequisite
+  strength: hard
+  reason: 最小暂定距离的选择需要理解贪心选择及其条件。
+  sources:
+  - docs/cards/07-greedy-algorithm.md
+  status: needs-review
+- source: topic:heap
+  target: topic:dijkstra
+  type: prerequisite
+  strength: soft
+  reason: 堆可加速最小值选择，但线性扫描也能实现算法。
+  sources:
+  - docs/cards/07-greedy-algorithm.md
+  status: needs-review
+- source: topic:bfs
+  target: topic:dijkstra
+  type: prerequisite
+  strength: soft
+  reason: 与等权图上的分层搜索比较，有助于理解权重的影响。
+  sources:
+  - docs/cards/07-greedy-algorithm.md
+  status: needs-review
+- source: topic:tm-components
+  target: topic:tm-configuration
+  type: prerequisite
+  strength: hard
+  reason: 配置需要明确纸带、读写头和状态。
+  sources:
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:tm-configuration
+  target: topic:tm-transition
+  type: prerequisite
+  strength: hard
+  reason: 必须能记录完整现场，才能正确更新一次规则。
+  sources:
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:tm-transition
+  target: topic:tm-flip
+  type: prerequisite
+  strength: hard
+  reason: 翻转程序由逐格转移组成。
+  sources:
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:tm-transition
+  target: topic:tm-addition
+  type: prerequisite
+  strength: hard
+  reason: 加法必须按规则逐步改写与移动。
+  sources:
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:tm-flip
+  target: topic:tm-addition
+  type: prerequisite
+  strength: soft
+  reason: 简单翻转的追踪经验有助于理解多阶段加法。
+  sources:
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:tm-transition
+  target: topic:tm-equivalence
+  type: prerequisite
+  strength: hard
+  reason: 理解单带的执行过程后才能解释模拟多带。
+  sources:
+  - docs/cards/08-turing-machine.md
+  - docs/cards/computability-limits.md
+  status: needs-review
+- source: topic:tm-components
+  target: topic:church-turing
+  type: prerequisite
+  strength: hard
+  reason: 先理解形式模型，再讨论它与有效计算的联系。
+  sources:
+  - docs/cards/08-turing-machine.md
+  - docs/cards/computability-limits.md
+  status: needs-review
+- source: topic:tm-transition
+  target: topic:halting
+  type: prerequisite
+  strength: hard
+  reason: 先区分执行、正常停机和未观察到停机。
+  sources:
+  - docs/cards/computability-limits.md
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:church-turing
+  target: topic:halting
+  type: prerequisite
+  strength: soft
+  reason: 论题提供背景，但停机问题在形式模型内即可陈述。
+  sources:
+  - docs/cards/computability-limits.md
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:array
+  target: topic:linked-list
+  type: related
+  reason: 同一线性关系的两种存储取舍。
+  sources:
+  - docs/cards/04-data-structure-basics.md
+  status: needs-review
+- source: topic:stack
+  target: topic:queue
+  type: related
+  reason: 对照后进先出与先进先出。
+  sources:
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:bfs
+  target: topic:dfs
+  type: related
+  reason: 比较扩展顺序、工作容器和适用任务。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  - docs/cards/stack-queue.md
+  status: needs-review
+- source: topic:bst
+  target: topic:heap
+  type: related
+  reason: 比较查找顺序与优先级访问。
+  sources:
+  - docs/cards/trees-heaps.md
+  status: needs-review
+- source: topic:tm-equivalence
+  target: topic:halting
+  type: related
+  reason: 区分模型等价、效率与可判定性。
+  sources:
+  - docs/cards/computability-limits.md
+  - docs/cards/08-turing-machine.md
+  status: needs-review
+- source: topic:graph-basics
+  target: topic:search-tree
+  type: prerequisite
+  strength: hard
+  reason: 理解顶点、边与路径后，才能从发现边中区分树结构和原图。
+  sources:
+  - docs/cards/06-graph-exploration.md
+  status: needs-review
+- source: topic:tm-configuration
+  target: topic:instruction-trace
+  type: prerequisite
+  strength: soft
+  reason: 图灵机的完整配置对应 CPU 的执行现场，先会记录配置，再追踪 PC、寄存器和内存的变化更自然。
+  sources:
+  - docs/cards/computer-architecture.md
+  status: needs-review
+- source: topic:instruction-trace
+  target: topic:von-neumann-harvard
+  type: prerequisite
+  strength: soft
+  reason: 追踪中程序与数据放在同一内存的不同地址，是理解存储程序与统一/分离通路的具体例子。
+  sources:
+  - docs/cards/computer-architecture.md
+  status: needs-review
+- source: topic:instruction-trace
+  target: topic:pipeline
+  type: prerequisite
+  strength: soft
+  reason: 先理解单条指令如何读取、执行并写回状态，才能理解五个阶段及多条指令的重叠。
+  sources:
+  - docs/cards/computer-architecture.md
+  status: needs-review
+- source: topic:cpu-time
+  target: topic:pipeline
+  type: prerequisite
+  strength: soft
+  reason: 用周期数和吞吐率评价流水线收益时，需要时钟周期与 CPI 的概念。
+  sources:
+  - docs/cards/computer-architecture.md
+  status: needs-review
+- source: topic:array
+  target: topic:memory-locality
+  type: prerequisite
+  strength: soft
+  reason: 数组的连续存储是理解按行遍历空间局部性好的前提。
+  sources:
+  - docs/cards/computer-architecture.md
+  - docs/cards/04-data-structure-basics.md
+  status: needs-review
+- source: topic:instruction-trace
+  target: topic:process-states
+  type: prerequisite
+  strength: hard
+  reason: 上下文切换保存与恢复的正是 PC 和寄存器等执行状态，必须先知道指令如何改变它们。
+  sources:
+  - docs/cards/09-computer-system-arch.md
+  - docs/cards/operating-systems.md
+  status: needs-review
+- source: topic:queue
+  target: topic:round-robin
+  type: prerequisite
+  strength: hard
+  reason: RR 的就绪队列按先进先出服务，未完成任务回到队尾，需先会追踪队列。
+  sources:
+  - docs/cards/stack-queue.md
+  - docs/cards/operating-systems.md
+  status: needs-review
+- source: topic:process-states
+  target: topic:round-robin
+  type: prerequisite
+  strength: hard
+  reason: 时间片到使任务从运行回到就绪，调度器只从就绪任务中选择，追踪 RR 依赖这两种转换。
+  sources:
+  - docs/cards/operating-systems.md
+  status: needs-review
+- source: topic:instruction-trace
+  target: topic:race-condition
+  type: prerequisite
+  strength: hard
+  reason: 共享加一分解为 LOAD、ADD、STORE 三步后，才能看出读入与写回之间可被切换。
+  sources:
+  - docs/cards/operating-systems.md
+  - docs/cards/computer-architecture.md
+  status: needs-review
+- source: topic:race-condition
+  target: topic:atomic-lock
+  type: prerequisite
+  strength: hard
+  reason: 先看到丢失更新和需要保护的临界区，才理解锁为何必须原子获取。
+  sources:
+  - docs/cards/operating-systems.md
+  status: needs-review
+- source: topic:atomic-lock
+  target: topic:deadlock
+  type: prerequisite
+  strength: hard
+  reason: 死锁例子中的资源就是各自持有、互斥使用的锁，需先理解持有与等待锁的含义。
+  sources:
+  - docs/cards/operating-systems.md
+  status: needs-review
+- source: topic:architecture-style
+  target: topic:component-roles
+  type: prerequisite
+  strength: soft
+  reason: 先在体系结构层把系统分解为子系统和调用关系，再在构件级细化每个类的职责。
+  sources:
+  - docs/cards/10-software-engineering.md
+  status: needs-review
+- source: topic:verifiable-requirement
+  target: topic:black-box-testing
+  type: prerequisite
+  strength: hard
+  reason: 黑盒用例的输入划分和预期结果都来自明确的外部规格。
+  sources:
+  - docs/cards/10-software-engineering.md
+  status: needs-review
+- source: topic:verifiable-requirement
+  target: topic:state-transition-testing
+  type: prerequisite
+  strength: hard
+  reason: 计次、清零、锁定与复位等规则必须先在需求中澄清，才能画出状态图并写出预期。
+  sources:
+  - docs/cards/10-software-engineering.md
+  status: needs-review
+- source: topic:black-box-testing
+  target: topic:state-transition-testing
+  type: prerequisite
+  strength: soft
+  reason: 状态转换测试是黑盒方法的延伸，从单个输入扩展到依赖历史的输入序列。
+  sources:
+  - docs/cards/10-software-engineering.md
+  status: needs-review
+- source: topic:security-goals
+  target: topic:digital-signature
+  type: prerequisite
+  strength: hard
+  reason: 先分清完整性、身份认证与机密性，才能理解签名解决来源与篡改、却不提供保密。
+  sources:
+  - docs/cards/12-information-security.md
+  status: needs-review
+- source: topic:security-goals
+  target: topic:public-key-encryption
+  type: prerequisite
+  strength: soft
+  reason: 加密对应机密性目标；先有目标意识，才能避免把加密当成万能防护。
+  sources:
+  - docs/cards/12-information-security.md
+  status: needs-review
+- source: topic:classical-ciphers
+  target: topic:public-key-encryption
+  type: prerequisite
+  strength: soft
+  reason: 古典密码都依赖双方共享的秘密密钥，由此引出对称加密的密钥分发难题和公钥加密的动机。
+  sources:
+  - docs/cards/12-information-security.md
+  status: needs-review
+- source: topic:public-key-encryption
+  target: topic:rsa
+  type: prerequisite
+  strength: hard
+  reason: 先掌握公钥公开、私钥保密及“保密找接收者”的角色，RSA 计算中公开 (e,n)、保密 d 才有意义。
+  sources:
+  - docs/cards/12-information-security.md
+  status: needs-review
+- source: topic:public-key-encryption
+  target: topic:digital-signature
+  type: prerequisite
+  strength: hard
+  reason: 签名用发送者私钥、验证用发送者公钥，需与加密时的钥匙角色对照才能不混淆。
+  sources:
+  - docs/cards/12-information-security.md
+  status: needs-review
+- source: topic:graph-basics
+  target: topic:packet-forwarding
+  type: prerequisite
+  strength: soft
+  reason: 把路由器和链路看成顶点与边，才能在拓扑上读出逐跳路径。
+  sources:
+  - docs/cards/11-computer-network.md
+  status: needs-review
+- source: topic:dijkstra
+  target: topic:packet-forwarding
+  type: prerequisite
+  strength: soft
+  reason: 路由算法求路径的思想可用最短路径理解“转发表从哪里来”；本讲只要求按表转发，不要求推导算法。
+  sources:
+  - docs/cards/11-computer-network.md
+  status: needs-review
+- source: topic:protocol-layering
+  target: topic:transport-addressing
+  type: prerequisite
+  strength: hard
+  reason: 判断 IP 地址、端口、链路地址各由哪层使用，需要先建立分层与封装的框架。
+  sources:
+  - docs/cards/11-computer-network.md
+  status: needs-review
+- source: topic:packet-forwarding
+  target: topic:congestion-flow-control
+  type: prerequisite
+  strength: soft
+  reason: 拥塞表现为路由器出口队列增长，先理解分组在路由器排队转发，才好计算队列变化。
+  sources:
+  - docs/cards/11-computer-network.md
+  status: needs-review
+- source: topic:transport-addressing
+  target: topic:congestion-flow-control
+  type: prerequisite
+  strength: soft
+  reason: 拥塞控制和流量控制都由 TCP 等传输层协议依据反馈调整发送，需先认识 TCP 的角色。
+  sources:
+  - docs/cards/11-computer-network.md
+  status: needs-review
+- source: topic:relational-keys
+  target: topic:relational-set-join
+  type: prerequisite
+  strength: hard
+  reason: 多表连接的匹配条件通常是“外键 = 被引用表主键”，先懂键才能写出连接条件。
+  sources:
+  - docs/cards/13-database.md
+  status: needs-review
+- source: topic:selection-projection
+  target: topic:selection-pushdown
+  type: prerequisite
+  strength: hard
+  reason: 下推的对象就是选择运算，须先会把 WHERE 条件写成 σ。
+  sources:
+  - docs/cards/13-database.md
+  status: needs-review
+- source: topic:relational-set-join
+  target: topic:selection-pushdown
+  type: prerequisite
+  strength: hard
+  reason: 估算下推收益要先会算笛卡尔积的组合数，并区分单表条件与连接条件。
+  sources:
+  - docs/cards/13-database.md
+  status: needs-review
+- source: topic:data-preprocessing
+  target: topic:kmeans
+  type: prerequisite
+  strength: hard
+  reason: K-means 用欧氏距离分配样本，量纲不统一时距离被大数值特征主导，须先理解标准化。
+  sources:
+  - docs/cards/14-data-mining.md
+  status: needs-review
+- source: topic:data-preprocessing
+  target: topic:dbscan
+  type: prerequisite
+  strength: soft
+  reason: DBSCAN 的 ε 邻域同样基于距离，特征尺度会改变谁落在邻域内。
+  sources:
+  - docs/cards/14-data-mining.md
+  status: needs-review
+- source: topic:association-metrics
+  target: topic:apriori-pruning
+  type: prerequisite
+  strength: hard
+  reason: Apriori 用最小支持度判定频繁项集，剪枝依据是支持度的向下闭包性质。
+  sources:
+  - docs/cards/14-data-mining.md
+  status: needs-review
+- source: topic:tree-traversal
+  target: topic:decision-tree-prediction
+  type: prerequisite
+  strength: soft
+  reason: 决策树预测是一条从根到叶的路径，熟悉根、内部节点、叶的层次结构有助于追踪。
+  sources:
+  - docs/cards/14-data-mining.md
+  status: needs-review
+- source: topic:decision-tree-prediction
+  target: topic:gini-split
+  type: prerequisite
+  strength: hard
+  reason: 先理解树按属性测试逐层划分、叶取多数类，才知道基尼指数在为“选哪个切分”服务。
+  sources:
+  - docs/cards/14-data-mining.md
+  status: needs-review
+- source: topic:decision-tree-prediction
+  target: topic:holdout-evaluation
+  type: prerequisite
+  strength: hard
+  reason: 计算留出误差要先能沿树为每条留出样本给出预测。
+  sources:
+  - docs/cards/14-data-mining.md
+  - docs/cards/17-machine-learning.md
+  status: needs-review
+- source: topic:gini-split
+  target: topic:holdout-evaluation
+  type: prerequisite
+  strength: soft
+  reason: 叶节点越纯（加权基尼越小）训练误差越低，但不保证留出误差低，两者对照才能看出过拟合。
+  sources:
+  - docs/cards/14-data-mining.md
+  - docs/cards/17-machine-learning.md
+  status: needs-review
+- source: topic:supervised-learning
+  target: topic:gradient-descent-step
+  type: prerequisite
+  strength: hard
+  reason: 一步梯度下降正是四要素的具体化：样本是数据，ŷ=wx+b 是模型，MSE 是目标，梯度更新是算法。
+  sources:
+  - docs/cards/17-machine-learning.md
+  status: needs-review
+- source: topic:supervised-learning
+  target: topic:data-split
+  type: prerequisite
+  strength: soft
+  reason: 先知道模型从带答案样本中拟合参数，才能理解为何要把数据分成拟合、选择与评估三份。
+  sources:
+  - docs/cards/ml-evaluation.md
+  status: needs-review
+- source: topic:gradient-descent-step
+  target: topic:perceptron-xor
+  type: prerequisite
+  strength: soft
+  reason: 感知机在加权和加偏置的线性神经元之上加阈值输出，需先会算加权和。
+  sources:
+  - docs/cards/17-machine-learning.md
+  status: needs-review
+- source: topic:rnn-hidden-state
+  target: topic:self-attention
+  type: prerequisite
+  strength: soft
+  reason: 理解 RNN 逐步传递导致的长路径与早期信息减弱，才能说清自注意力直接访问可见位置的意义。
+  sources:
+  - docs/cards/neural-networks-transformers.md
+  status: needs-review
+- source: topic:self-attention
+  target: topic:autoregressive-generation
+  type: prerequisite
+  strength: soft
+  reason: 逐词元生成依赖“每个位置只看自身及之前位置”的因果注意力，才能区分并行训练与逐步生成。
+  sources:
+  - docs/cards/21-llm.md
+  status: needs-review
+- source: topic:autoregressive-generation
+  target: topic:pretrain-finetune
+  type: prerequisite
+  strength: hard
+  reason: 自监督预训练的目标就是下一词元预测，需先理解语言模型如何按条件概率逐词元建模。
+  sources:
+  - docs/cards/21-llm.md
+  status: needs-review
+- source: topic:image-filtering
+  target: topic:convolution-layer
+  type: prerequisite
+  strength: hard
+  reason: 卷积层沿用滤波的滑动窗口逐元素乘加，区别只在核权重由数据学习，并覆盖全部输入通道。
+  sources:
+  - docs/cards/18-computer-vision.md
+  status: needs-review
+- source: topic:perceptron-xor
+  target: topic:convolution-layer
+  type: prerequisite
+  strength: soft
+  reason: 卷积神经元仍是加权求和、加偏置再非线性激活，只是改为读局部窗口并共享权重。
+  sources:
+  - docs/cards/neural-networks-transformers.md
+  status: needs-review
+- source: topic:convolution-layer
+  target: topic:cnn-forward-pipeline
+  type: prerequisite
+  strength: hard
+  reason: 追踪整网形状与参数前，必须会算单个卷积层的输出尺寸和参数量。
+  sources:
+  - docs/cards/18-computer-vision.md
+  status: needs-review
+- source: topic:gradient-descent-step
+  target: topic:cnn-forward-pipeline
+  type: prerequisite
+  strength: soft
+  reason: CNN 训练更新卷积核与全连接权重，原理与单神经元沿负梯度更新相同。
+  sources:
+  - docs/cards/17-machine-learning.md
+  status: needs-review

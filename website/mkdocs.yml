@@ -55,6 +55,7 @@ nav:
       - 拓展学习首页: docs/extension/README.md
       - 阅读补充:
           - 21 讲学习蓝图: docs/curriculum/README.md
+          - 知识地图: docs/knowledge-graph/index.md
           - 概念卡片: docs/cards/README.md
           - 学习路径: docs/paths/README.md
           - AI 深度专题: docs/deep/README.md
@@ -70,6 +71,9 @@ nav:
           - Pi 试用指南: docs/pi-student-guide.md
           - OpenCode 模型接入: opencode/tools.md
           - OpenCode 与 Pi 兼容性: docs/agent-compatibility.md
+
+hooks:
+  - knowledge_graph_hook.py
 
 plugins:
   - search:
@@ -94,8 +98,11 @@ markdown_extensions:
 
 extra_css:
   - assets/stylesheets/extra.css
+  - assets/stylesheets/knowledge-graph.css
 
 extra_javascript:
+  - path: assets/javascripts/knowledge-graph.mjs
+    type: module
   - assets/javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
 

@@ -53,3 +53,6 @@ opencode/local/
 # 本项目只分发 .opencode/skills/；禁止复制兼容/全局 skill 到仓库
 .agents/skills/
 .claude/skills/
+
+# 知识图谱：每次网站构建自动生成
+website/src/assets/data/course-graph.json

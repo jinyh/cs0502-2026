@@ -1,0 +1,233 @@
+schema_version: 1
+status: needs-review
+source: docs/course/schedule.md
+note: 按日历主题选择的补充阅读，不代表必读清单或正式授课范围；未映射的卡片仍可选学。
+sessions:
+- date: '2026-09-14'
+  kind: teaching
+  cards:
+  - 01-welcome
+  - 02-intro-to-cs
+  topics: []
+- date: '2026-09-17'
+  kind: teaching
+  cards:
+  - 03-programming-language
+  topics: []
+- date: '2026-09-21'
+  kind: teaching
+  cards:
+  - 04-data-structure-basics
+  topics:
+  - topic:adt
+  - topic:array
+  - topic:linked-list
+- date: '2026-09-28'
+  kind: teaching
+  cards:
+  - 05-data-structure-advanced
+  - stack-queue
+  - trees-heaps
+  - ext-complexity
+  - ext-recursion-divide-conquer
+  - algorithm-strategies
+  topics:
+  - topic:stack
+  - topic:queue
+  - topic:circular-queue
+  - topic:recursion
+  - topic:tree-traversal
+  - topic:bst
+  - topic:heap
+  - topic:complexity-growth
+- date: '2026-10-12'
+  kind: teaching
+  cards:
+  - 06-graph-exploration
+  topics:
+  - topic:graph-basics
+  - topic:graph-representation
+  - topic:bfs
+  - topic:dfs
+  - topic:connectivity
+  - topic:search-tree
+- date: '2026-10-15'
+  kind: teaching
+  cards:
+  - 07-greedy-algorithm
+  - algorithm-strategies
+  topics:
+  - topic:greedy
+  - topic:activity-selection
+  - topic:dijkstra
+- date: '2026-10-19'
+  kind: teaching
+  cards:
+  - 08-turing-machine
+  - computability-limits
+  topics:
+  - topic:tm-components
+  - topic:tm-configuration
+  - topic:tm-transition
+  - topic:tm-flip
+  - topic:tm-addition
+  - topic:tm-equivalence
+  - topic:church-turing
+  - topic:halting
+- date: '2026-10-26'
+  kind: teaching
+  cards:
+  - computer-architecture
+  - 09-computer-system-arch
+  - data-representation
+  - ext-logic-boolean
+  topics:
+  - topic:instruction-trace
+  - topic:von-neumann-harvard
+  - topic:cpu-time
+  - topic:pipeline
+  - topic:memory-locality
+- date: '2026-10-29'
+  kind: teaching
+  cards:
+  - operating-systems
+  - 09-computer-system-arch
+  topics:
+  - topic:process-states
+  - topic:round-robin
+  - topic:race-condition
+  - topic:atomic-lock
+  - topic:deadlock
+- date: '2026-11-02'
+  kind: teaching
+  cards:
+  - 10-software-engineering
+  - reproducible-computing
+  topics:
+  - topic:verifiable-requirement
+  - topic:architecture-style
+  - topic:component-roles
+  - topic:black-box-testing
+  - topic:state-transition-testing
+- date: '2026-11-09'
+  kind: teaching
+  cards:
+  - 12-information-security
+  - ai-security
+  topics:
+  - topic:security-goals
+  - topic:classical-ciphers
+  - topic:public-key-encryption
+  - topic:rsa
+  - topic:digital-signature
+- date: '2026-11-12'
+  kind: teaching
+  cards:
+  - 11-computer-network
+  - ext-web-technologies
+  - distributed-systems
+  topics:
+  - topic:packet-forwarding
+  - topic:protocol-layering
+  - topic:transport-addressing
+  - topic:congestion-flow-control
+  - topic:iot-sensing
+- date: '2026-11-16'
+  kind: teaching
+  cards: []
+  topics: []
+- date: '2026-11-23'
+  kind: teaching
+  cards:
+  - 13-database
+  - 15-data-visualization
+  - hci-accessibility
+  - data-lifecycle-governance
+  topics:
+  - topic:relational-keys
+  - topic:selection-projection
+  - topic:relational-set-join
+  - topic:selection-pushdown
+  - topic:chart-selection
+- date: '2026-11-26'
+  kind: teaching
+  cards:
+  - 14-data-mining
+  - probability-uncertainty
+  topics:
+  - topic:data-preprocessing
+  - topic:association-metrics
+  - topic:apriori-pruning
+  - topic:kmeans
+  - topic:dbscan
+- date: '2026-11-30'
+  # 影响力传播转为课后自愿选读，入口见推荐系统卡片的延伸视角。
+  kind: teaching
+  cards:
+  - 14-data-mining
+  - 17-machine-learning
+  - 19-recommend-system
+  topics:
+  - topic:decision-tree-prediction
+  - topic:gini-split
+  - topic:holdout-evaluation
+  - topic:content-based-recommendation
+  - topic:collaborative-filtering
+- date: '2026-12-07'
+  kind: teaching
+  cards:
+  - 16-artificial-intelligence
+  - 17-machine-learning
+  - ml-evaluation
+  - responsible-ai-systems
+  topics:
+  - topic:ai-scope
+  - topic:supervised-learning
+  - topic:reinforcement-learning
+  - topic:data-split
+  - topic:gradient-descent-step
+- date: '2026-12-10'
+  # CNN 机制与计算集中至 12-14 的计算机视觉课。
+  kind: teaching
+  cards:
+  - neural-networks-transformers
+  - 21-llm
+  - 20-speech-recognition
+  topics:
+  - topic:perceptron-xor
+  - topic:rnn-hidden-state
+  - topic:self-attention
+  - topic:autoregressive-generation
+  - topic:pretrain-finetune
+- date: '2026-12-14'
+  # CNN 机制与计算集中在本讲，神经网络卡片支持复习。
+  kind: teaching
+  cards:
+  - 18-computer-vision
+  - neural-networks-transformers
+  - multimodal-models
+  topics:
+  - topic:pinhole-imaging
+  - topic:image-filtering
+  - topic:convolution-layer
+  - topic:cnn-forward-pipeline
+  - topic:vision-task-outputs
+- date: '2026-12-21'
+  kind: teaching
+  cards:
+  - ai-search-planning-agents
+  - rag-tool-agents
+  - multimodal-models
+  topics: []
+- date: '2026-12-24'
+  kind: project
+  cards:
+  - responsible-ai-systems
+  - reproducible-computing
+  topics: []
+- date: '2026-12-28'
+  kind: project
+  cards:
+  - responsible-ai-systems
+  - reproducible-computing
+  topics: []
