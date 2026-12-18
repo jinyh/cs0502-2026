@@ -21,7 +21,12 @@
   --md-default-bg-color: #0f1825;
   --md-default-fg-color: #edf3f9;
   --md-primary-fg-color: #0a4f8f;
+  --md-typeset-a-color: #8ac8ff;
   --md-accent-fg-color: #f1a15f;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) {
+  --md-primary-fg-color: var(--md-typeset-a-color);
 }
 
 body {
