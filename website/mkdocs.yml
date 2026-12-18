@@ -67,10 +67,10 @@ nav:
           - 交互可视化: code/visualizations/README.md
           - 无人船巡检实验室: code/visualizations/usv-inspection/GUIDE.md
       - AI 助学:
-          - OpenCode 使用指南: docs/student-guide.md
-          - Pi 试用指南: docs/pi-student-guide.md
+          - Pi 课程助教: docs/pi-student-guide.md
+          - OpenCode 补充指南: docs/student-guide.md
           - OpenCode 模型接入: opencode/tools.md
-          - OpenCode 与 Pi 兼容性: docs/agent-compatibility.md
+          - 入口能力与验收记录: docs/agent-compatibility.md
 
 hooks:
   - knowledge_graph_hook.py

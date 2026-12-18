@@ -1,6 +1,6 @@
 # Pi 课程助教上手指南
 
-按这页操作，你可以在自己的电脑上安装 Pi、接入个人模型账号，并用课程知识库完成一次图遍历复习。Pi 在终端运行，网页上的代码块可以直接复制。
+Pi 是课程推荐的日常助学入口，可用来学概念、练习和获得实验提示。按这页操作，在本机装好 Pi 并连接个人模型账号，就可以用课程知识库完成一次图遍历复习。终端命令可直接从网页复制。
 
 [从安装开始](#install-pi){ .md-button .md-button--primary }
 [直接做 BFS 复习](#first-review){ .md-button }
@@ -48,7 +48,7 @@ cd cs0502-2026
 node -e "for (const p of ['opencode/knowledge.md','.opencode/skills/retrieval-review/SKILL.md','.pi/extensions/course-tutor.ts']) console.log(require('node:fs').existsSync(p) ? 'OK ' + p : '缺少 ' + p)"
 ```
 
-**课程 Skill 如何安装**：下载整个仓库就已取得知识库和 Skill。第 4 步的启动命令会加载课程扩展，由它从 `.opencode/skills/` 加载 5 个课程 Skill，并从 `.opencode/commands/` 加载 10 个命令。课程知识库在 `docs/`，检索入口是 `opencode/knowledge.md`。保留解压出来的目录结构即可。
+**课程 Skill 如何安装**：下载整个仓库就已取得知识库和 Skill。第 4 步启动 Pi 后，课程扩展会自动加载 5 个课程 Skill 和 10 个学习命令。课程知识库在 `docs/`，共享 Skill 目前保存在 `.opencode/skills/`。安装 Pi 并保留仓库目录结构即可。
 
 ## 3. 配置百炼模型与 API Key { #configure-model }
 
@@ -172,12 +172,24 @@ pi.cmd --no-context-files --no-skills --no-prompt-templates --no-extensions -e .
 
 下一次可以打开[课程知识地图](knowledge-graph/index.md)，将「地图层级」切到 **按课细化**，搜索并选择一个学过的知识点。在「我的作答」里写下答案，然后点 **复制 /review 指令**，粘贴到 Pi 后发送。只有主题时可直接输入 `/review 图遍历`，由助教先出一道题。
 
+## 用 Pi 学概念、看演示和做实验 { #daily-learning }
+
 | 在 Pi 里输入 | 你可以做什么 |
 |---|---|
+| `/start 第5讲` | 先做一道诊断题，决定从哪个知识点开始。 |
+| `/learn 第5讲 图遍历` | 根据实际授课讲次找到相关概念卡，练习预测和解释。 |
+| `/demo 第5讲 图遍历` | 先预测图遍历的输出，再到 PAI-DSW 运行示例并核对。 |
+| `/lab lab-02-graph` | 先预测一个测试结果，再到 PAI-DSW 初始化并运行形成性实验。 |
 | `/review 第 12 教学周` | 按实际教学日历圈定范围，做一道主动回忆题。 |
 | `/practice 队列` | 做一道围绕队列的新题。 |
 | `/mock 图与数据结构` | 做一次练习测验，作答后逐题订正。 |
 | `/exam-notes 图遍历` | 回忆学过的规则，把已练内容整理成可复制的纸质资料草稿。 |
+
+### 把实验结果带回 Pi
+
+1. 在 Pi 输入 `/demo 第5讲 图遍历`，先写出预测。
+2. 在自己的 [PAI-DSW 课程环境](../notebooks/modelscope/CS0502-quickstart.ipynb)打开 Quickstart，运行初始化代码后执行 Pi 给出的辅助命令。例如 `run_example("06_graph_bfs_dfs.py")`。
+3. 把运行结果中的 `[CS0502_RESULT]` 摘要贴回 Pi，请助教帮你找预测和结果的第一处差异。
 
 ## 卡住时怎么检查 { #troubleshooting }
 
@@ -193,4 +205,8 @@ pi.cmd --no-context-files --no-skills --no-prompt-templates --no-extensions -e .
 
 更新时，Git 用户先退出 Pi，再在课程目录运行 `git pull --ff-only`。ZIP 用户下载最新 ZIP，完整解压到新目录。
 
-课程 Pi 提供只读的课程文件工具。复习可依据当前会话，暂停时可以请助教输出「主题、错因、下次练习」摘要，也可以用 Pi 的 `/resume` 恢复会话。需要运行 Python 课程实验时使用 [PAI-DSW Quickstart](../notebooks/modelscope/CS0502-quickstart.ipynb)。关于两种入口及验证记录，见 [OpenCode 与 Pi 兼容性](agent-compatibility.md)。正式期末考试只允许[规定的纸质材料](course/policies.md)。
+## 什么时候用 OpenCode { #opencode-supplement }
+
+Pi 的课程工具以只读方式访问本地资料。暂停复习时，可以请助教生成「主题、错因、下次练习」摘要，或用 `/resume` 恢复原会话。
+
+需要启用匿名学习进度、让助教保存复习笔记，或联网查证前沿资料时，按 [OpenCode 补充指南](student-guide.md)配置相应功能。两种入口的权限与实测记录见[入口能力与验收记录](agent-compatibility.md)。正式期末考试只允许[规定的纸质材料](course/policies.md)。

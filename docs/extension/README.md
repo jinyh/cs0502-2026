@@ -37,13 +37,12 @@
   <section class="extension-card">
     <span class="path-number">03</span>
     <h2>AI 助学</h2>
-    <p>适合希望获得诊断、分级提示、变式练习和复盘引导的同学。</p>
-    <p><strong>首次使用 Pi：</strong>按上手指南安装 Agent、配置个人 API Key、下载课程资料和 Skill，然后跟做一轮图遍历复习。</p>
+    <p><strong>建议从 Pi 开始。</strong>按指南安装 Pi、配置个人 API Key、下载课程知识库和 Skill，再做一轮图遍历复习。之后可以用 Pi 学概念、做变式或获得实验提示。</p>
+    <p>需要匿名学习进度、保存复习笔记或联网查证前沿资料时，可选 OpenCode。</p>
     <div class="path-links">
-      <a href="https://jinyh.github.io/cs0502-2026/docs/student-guide/">OpenCode 使用指南</a>
       <a href="https://jinyh.github.io/cs0502-2026/docs/pi-student-guide/">Pi 安装与复习实操</a>
-      <a href="https://jinyh.github.io/cs0502-2026/opencode/tools/">OpenCode 模型接入</a>
-      <a href="https://jinyh.github.io/cs0502-2026/docs/agent-compatibility/">Agent 兼容性状态</a>
+      <a href="https://jinyh.github.io/cs0502-2026/docs/student-guide/">OpenCode 补充指南</a>
+      <a href="https://jinyh.github.io/cs0502-2026/docs/agent-compatibility/">入口能力与验收记录</a>
     </div>
   </section>
 </div>

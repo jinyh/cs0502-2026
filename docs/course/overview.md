@@ -60,6 +60,6 @@ CS0502「计算机科学导论」（Introduction to Computer Science）面向非
 - [机器学习二的三个交互案例](slide17-interactions.md)
 - [计算机视觉的两个交互案例](slide18-interactions.md)
 
-课程说明以上述正式信息为准。想进一步阅读概念卡、运行实验或使用 OpenCode，可以进入[拓展学习（可选）](../extension/README.md)；这些资源默认不构成课程必做内容。
+课程说明以上述正式信息为准。课后可在[拓展学习](../extension/README.md)阅读概念卡、运行实验，也可从 [Pi 课程助教](../pi-student-guide.md)开始复习。拓展资源默认自愿使用。
 
 最后更新：2026-09-12。

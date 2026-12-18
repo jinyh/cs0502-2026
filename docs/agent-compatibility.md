@@ -1,13 +1,13 @@
-# 学习智能体兼容性：OpenCode 与 Pi
+# 课程助教入口与验收记录
 
-> 最后核验：2026-09-16。目标是共用一套课程知识库与教学流程，为不同 Agent 提供各自的启动和工具适配。
+课程推荐学生用 Pi 学概念、练习和获得实验提示。OpenCode 提供额外的进度记录、笔记写入与联网查证能力。两端共用一套课程知识库与教学流程。
 
 ## 当前支持范围
 
 | 入口 | 当前状态 | 使用方式与边界 |
 |---|---|---|
-| OpenCode | 已有完整课程入口，继续保留 | 按[OpenCode 学生指南](student-guide.md)启动；课程 agent、权限、skills 和命令保持兼容 |
-| Pi | 已提供只读试用入口 | 按[Pi 学生试用指南](pi-student-guide.md)从仓库根目录隔离启动；自动加载同一套 5 个 skills、10 个命令和助教规则，写入与联网功能暂不开放 |
+| Pi | 推荐的日常助学入口 | 按 [Pi 上手指南](pi-student-guide.md)启动，使用只读工具和共享的 5 个 Skill、10 个命令 |
+| OpenCode | 补充入口 | 按 [OpenCode 补充指南](student-guide.md)启动，可按需使用匿名进度、笔记写入与联网查证 |
 | 其他 Agent | 课程内容可复用，运行入口未验证 | 需要分别验证规则加载、工具权限、命令语义与教学闭环后再列为支持 |
 
 ## 2026-09-16 本地测试
@@ -58,7 +58,7 @@
 - **工具适配独立**：OpenCode 使用 `glob/list`，Pi 使用 `find/ls`；Pi 项目扩展注入共享助教正文，并用独立路径护栏限制文件访问。
 - **能力逐步开放**：Pi 当前只读，可以完成概念学习、预测、练习、资源定位与只读评审；进度写入、前沿笔记写入和联网检索保持降级，完成单独验收后再开放。
 - **学生上下文精简**：Pi 学生入口关闭默认 context、skills、prompt templates 和 extensions，只显式加载课程适配扩展，由它注入助教规则与课程资源。根目录 `AGENTS.md` 服务仓库维护，不直接充当学生助教角色配置。
-- **状态如实标注**：保留 OpenCode 完整入口；Pi 在真实教学与权限验收完成前保持只读试用状态。增加新 Agent 不代表同步开放其所有工具。
+- **权限按入口验收**：Pi 的课程工具以只读方式运行。写入与联网按各入口的工具权限分别验收。
 
 Pi 支持项目 skills、Markdown prompt templates 和 extensions，详情见 [Skills](https://pi.dev/docs/latest/skills)、[Prompt Templates](https://pi.dev/docs/latest/prompt-templates)与 [Extensions](https://pi.dev/docs/latest/extensions)。Pi 的项目“信任”决定是否加载项目资源，但信任本身不是沙箱；本项目依据 [Security](https://pi.dev/docs/latest/security) 在扩展中实现只读工具与路径限制。
 
@@ -68,4 +68,4 @@ Pi 支持项目 skills、Markdown prompt templates 和 extensions，详情见 [S
 
 首轮真实调用使用 `/start L06`、`/learn L15`、`/demo L05 图遍历`、`/lab lab-02-graph`：检查是否先诊断/预测、是否选中正确语义卡、是否使用单行运行索引、是否遵守 PAI-DSW 交接。完整验收再覆盖[现有课程烟雾测试](https://github.com/jinyh/cs0502-2026/blob/main/tests/manual-opencode-smoke.md)中的其他场景，尤其是进度同意、计分任务和前沿检索。
 
-速度对比必须固定模型、服务地址、推理设置、任务和资源加载范围，并分别记录首字时间、整轮时间、工具调用次数与教学正确性。只有成功回复计入延迟结果；每种场景应重复测量，再讨论是否切换默认入口。
+速度对比必须固定模型、服务地址、推理设置、任务和资源加载范围，并分别记录首字时间、整轮时间、工具调用次数与教学正确性。只有成功回复计入延迟结果。每种场景应重复测量，再比较两端的耗时。
